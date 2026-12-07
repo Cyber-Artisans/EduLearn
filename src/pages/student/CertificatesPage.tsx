@@ -5,7 +5,15 @@ import { EmptyState } from '../../components/common/EmptyState'
 import { useCertificate } from '../../hooks/useCertificate'
 
 export default function CertificatesPage() {
-  const { certificates } = useCertificate()
+  const { certificates, isLoading } = useCertificate()
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8">

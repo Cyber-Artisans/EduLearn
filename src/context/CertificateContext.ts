@@ -1,20 +1,14 @@
 import { createContext } from 'react'
 import type { Certificate } from '../types/certificate'
 
-export interface IssueCertificateInput {
-  userId: string
-  courseId: string
-  studentName: string
-  courseName: string
-  instructorName: string
-}
-
 export interface CertificateContextValue {
   certificates: Certificate[]
+  /** True until your certificates have been loaded. */
+  isLoading: boolean
   getByCourse: (courseId: string) => Certificate | undefined
   getById: (id: string) => Certificate | undefined
-  issue: (input: IssueCertificateInput) => Certificate | null
-  revoke: (courseId: string) => void
+  /** Fetches your certificates again (e.g. right after finishing a course). */
+  refresh: () => Promise<void>
 }
 
 export const CertificateContext = createContext<

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FiAlertCircle } from 'react-icons/fi'
 import { Container } from '../../components/common/Container'
@@ -8,24 +8,37 @@ import { QuizQuestionView } from '../../components/quiz/QuizQuestionView'
 import { QuizQuestionGrid } from '../../components/quiz/QuizQuestionGrid'
 import { QuizNavigation } from '../../components/quiz/QuizNavigation'
 import { QuizResult } from '../../components/quiz/QuizResult'
-import { getQuiz } from '../../data/quizzes'
 import { useQuiz } from '../../hooks/useQuiz'
-import type { Quiz, QuizAttempt } from '../../types/quiz'
+import { useQuizPrompt } from '../../hooks/useQuizPrompt'
+import type { QuizPrompt, QuizSubmission } from '../../types/quiz'
 
 export default function QuizPage() {
   const { courseId, quizId } = useParams<{ courseId: string; quizId: string }>()
-  const quiz = useMemo(() => (quizId ? getQuiz(quizId) : null), [quizId])
+  const { quiz, isLoading, error } = useQuizPrompt(quizId)
+
+  if (isLoading) {
+    return (
+      <Container className="py-24">
+        <div className="flex justify-center">
+          <span className="loading loading-spinner loading-lg text-primary" />
+        </div>
+      </Container>
+    )
+  }
 
   if (!quiz || !courseId) {
     return (
       <Container className="py-16">
         <EmptyState
           icon={FiAlertCircle}
-          title="Quiz not found"
-          description="This quiz doesn't exist or has been removed."
+          title="Quiz not available"
+          description={error ?? "This quiz doesn't exist or has been removed."}
           action={
-            <Link to="/dashboard" className="btn btn-primary">
-              Back to dashboard
+            <Link
+              to={courseId ? `/courses/${courseId}` : '/dashboard'}
+              className="btn btn-primary"
+            >
+              {courseId ? 'Go to the course' : 'Back to dashboard'}
             </Link>
           }
         />
@@ -40,34 +53,33 @@ export default function QuizPage() {
 }
 
 interface QuizRunnerProps {
-  quiz: Quiz
+  quiz: QuizPrompt
   courseId: string
 }
 
 function QuizRunner({ quiz, courseId }: QuizRunnerProps) {
   const { submitQuiz } = useQuiz()
 
-  // Initial state via lazy initializers — no reset effect needed because
-  // React remounts this component whenever quiz.id changes.
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     new Array(quiz.questions.length).fill(null),
   )
-  const [submittedAttempt, setSubmittedAttempt] =
-    useState<QuizAttempt | null>(null)
+  const [submission, setSubmission] = useState<QuizSubmission | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   // ----- Result view (short-circuits the question flow) -----
-  if (submittedAttempt) {
+  if (submission) {
     return (
       <Container className="py-10 md:py-14 max-w-4xl">
         <QuizResult
-          quiz={quiz}
-          attempt={submittedAttempt}
+          quiz={submission.quiz}
+          attempt={submission.attempt}
           courseId={courseId}
           onRetake={() => {
             setAnswers(new Array(quiz.questions.length).fill(null))
             setCurrentIndex(0)
-            setSubmittedAttempt(null)
+            setSubmission(null)
           }}
         />
       </Container>
@@ -87,12 +99,25 @@ function QuizRunner({ quiz, courseId }: QuizRunnerProps) {
     })
   }
 
-  function handleSubmit() {
-    if (!allAnswered) return
-    const normalizedAnswers = answers.map((a) => (a === null ? -1 : a))
-    const attempt = submitQuiz(quiz, normalizedAnswers)
-    setSubmittedAttempt(attempt)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  async function handleSubmit() {
+    if (!allAnswered || submitting) return
+    setSubmitting(true)
+    setSubmitError(null)
+    try {
+      // The server grades the answers - the correct ones were never sent to this page.
+      const result = await submitQuiz(
+        quiz.id,
+        answers.map((a) => (a === null ? -1 : a)),
+      )
+      setSubmission(result)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'Could not submit your answers. Please try again.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -139,13 +164,24 @@ function QuizRunner({ quiz, courseId }: QuizRunnerProps) {
         <QuizNavigation
           hasPrev={currentIndex > 0}
           hasNext={currentIndex < quiz.questions.length - 1}
-          allAnswered={allAnswered}
+          allAnswered={allAnswered && !submitting}
           onPrev={() => setCurrentIndex((i) => Math.max(0, i - 1))}
           onNext={() =>
             setCurrentIndex((i) => Math.min(quiz.questions.length - 1, i + 1))
           }
-          onSubmit={handleSubmit}
+          onSubmit={() => void handleSubmit()}
         />
+
+        {submitting && (
+          <p className="text-center text-sm text-base-content/60">
+            Checking your answers…
+          </p>
+        )}
+        {submitError && (
+          <div role="alert" className="alert alert-error text-sm">
+            {submitError}
+          </div>
+        )}
       </div>
     </Container>
   )

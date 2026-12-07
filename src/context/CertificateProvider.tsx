@@ -1,10 +1,9 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { certificateService } from '../services/certificateService'
 import type { Certificate } from '../types/certificate'
 import {
   CertificateContext,
   type CertificateContextValue,
-  type IssueCertificateInput,
 } from './CertificateContext'
 
 interface CertificateProviderProps {
@@ -12,57 +11,62 @@ interface CertificateProviderProps {
   userId: string | null
 }
 
+interface State {
+  certificates: Certificate[]
+  loaded: boolean
+}
+
 export function CertificateProvider({
   children,
   userId,
 }: CertificateProviderProps) {
-  const [certificates, setCertificates] = useState<Certificate[]>(() =>
-    userId ? certificateService.listForUser(userId) : [],
-  )
+  // Guests have nothing to load.
+  const [state, setState] = useState<State>({ certificates: [], loaded: !userId })
 
-  const refresh = useCallback(() => {
-    if (!userId) {
-      setCertificates([])
-      return
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    certificateService
+      .listMine()
+      .then((certificates) => {
+        if (!cancelled) setState({ certificates, loaded: true })
+      })
+      .catch(() => {
+        if (!cancelled) setState({ certificates: [], loaded: true })
+      })
+    return () => {
+      cancelled = true
     }
-    setCertificates(certificateService.listForUser(userId))
   }, [userId])
 
-  const issue = useCallback(
-    (input: IssueCertificateInput): Certificate | null => {
-      if (!userId) return null
-      const cert = certificateService.issue({ ...input, userId })
-      refresh()
-      return cert
-    },
-    [userId, refresh],
-  )
-
-  const revoke = useCallback(
-    (courseId: string) => {
-      if (!userId) return
-      certificateService.revoke(userId, courseId)
-      refresh()
-    },
-    [userId, refresh],
-  )
+  const refresh = useCallback(async () => {
+    try {
+      const certificates = await certificateService.listMine()
+      setState({ certificates, loaded: true })
+    } catch {
+      // Keep showing what we already have.
+    }
+  }, [])
 
   const getByCourse = useCallback(
-    (courseId: string) =>
-      certificates.find((c) => c.courseId === courseId) ??
-      (userId ? certificateService.getByCourse(userId, courseId) : undefined),
-    [certificates, userId],
+    (courseId: string) => state.certificates.find((c) => c.courseId === courseId),
+    [state.certificates],
   )
 
   const getById = useCallback(
-    (id: string) =>
-      certificates.find((c) => c.id === id) ?? certificateService.getById(id),
-    [certificates],
+    (id: string) => state.certificates.find((c) => c.id === id),
+    [state.certificates],
   )
 
   const value = useMemo<CertificateContextValue>(
-    () => ({ certificates, getByCourse, getById, issue, revoke }),
-    [certificates, getByCourse, getById, issue, revoke],
+    () => ({
+      certificates: state.certificates,
+      isLoading: !state.loaded,
+      getByCourse,
+      getById,
+      refresh,
+    }),
+    [state, getByCourse, getById, refresh],
   )
 
   return (

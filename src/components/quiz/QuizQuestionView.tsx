@@ -1,7 +1,7 @@
-import type { QuizQuestion } from '../../types/quiz'
+import type { QuizQuestionPrompt } from '../../types/quiz'
 
 interface QuizQuestionViewProps {
-  question: QuizQuestion
+  question: QuizQuestionPrompt
   index: number
   total: number
   selectedIndex: number | null

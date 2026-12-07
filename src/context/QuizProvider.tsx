@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { quizService } from '../services/quizService'
-import type { Quiz, QuizAttempt } from '../types/quiz'
+import type { QuizAttempt, QuizSubmission } from '../types/quiz'
 import { QuizContext, type QuizContextValue } from './QuizContext'
 
 interface QuizProviderProps {
@@ -9,37 +9,36 @@ interface QuizProviderProps {
 }
 
 export function QuizProvider({ children, userId }: QuizProviderProps) {
-  const [attempts, setAttempts] = useState<QuizAttempt[]>(() =>
-    userId ? quizService.listForUser(userId) : [],
-  )
+  const [attempts, setAttempts] = useState<QuizAttempt[]>([])
+
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    quizService
+      .listMine()
+      .then((list) => {
+        if (!cancelled) setAttempts(list)
+      })
+      .catch(() => {
+        // Past attempts are a nice extra; the quiz itself still works without them.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
 
   const submitQuiz = useCallback(
-    (quiz: Quiz, answers: number[]): QuizAttempt => {
-      if (!userId) {
-        // Return an unsaved attempt so the UI still works.
-        const score = scoreBestEffort(quiz, answers)
-        return {
-          id: 'anon',
-          quizId: quiz.id,
-          userId: 'anon',
-          answers,
-          score,
-          passed: score >= quiz.passingScore,
-          attemptedAt: new Date().toISOString(),
-        }
-      }
-      const attempt = quizService.submit(userId, quiz, answers)
-      setAttempts(quizService.listForUser(userId))
-      return attempt
+    async (quizId: string, answers: number[]): Promise<QuizSubmission> => {
+      const submission = await quizService.submit(quizId, answers)
+      setAttempts((prev) => [submission.attempt, ...prev])
+      return submission
     },
-    [userId],
+    [],
   )
 
   const getLatest = useCallback(
-    (quizId: string) =>
-      attempts.find((a) => a.quizId === quizId) ??
-      (userId ? quizService.latestAttempt(userId, quizId) : undefined),
-    [attempts, userId],
+    (quizId: string) => attempts.find((a) => a.quizId === quizId),
+    [attempts],
   )
 
   const getBestScore = useCallback(
@@ -56,12 +55,4 @@ export function QuizProvider({ children, userId }: QuizProviderProps) {
   )
 
   return <QuizContext.Provider value={value}>{children}</QuizContext.Provider>
-}
-
-function scoreBestEffort(quiz: Quiz, answers: number[]): number {
-  let correct = 0
-  quiz.questions.forEach((q, i) => {
-    if (answers[i] === q.correctIndex) correct++
-  })
-  return Math.round((correct / quiz.questions.length) * 100)
 }

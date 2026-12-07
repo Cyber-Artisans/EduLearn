@@ -277,6 +277,13 @@ function CourseBuilderRunner({
     syncCourse(updatedCourse)
   }
 
+  /** A quiz was created or deleted: it is already saved on the server, so nothing to save. */
+  function applyModuleQuiz(moduleId: string, quizId: string | undefined) {
+    const next = latest.current.map((m) => (m.id === moduleId ? { ...m, quizId } : m))
+    latest.current = next
+    setModules(next)
+  }
+
   const totalLessons = modules.reduce((s, m) => s + m.lessons.length, 0)
   const totalMinutes = modules.reduce(
     (s, m) => s + m.lessons.reduce((ss, l) => ss + l.durationMinutes, 0),
@@ -371,6 +378,7 @@ function CourseBuilderRunner({
               onVideoChanged={(lesson, updatedCourse) =>
                 applyServerLesson(m.id, lesson, updatedCourse)
               }
+              onQuizChanged={(quizId) => applyModuleQuiz(m.id, quizId)}
             />
           ))}
 

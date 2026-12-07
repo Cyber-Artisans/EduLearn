@@ -1,74 +1,94 @@
-import type { Quiz, QuizAttempt } from '../types/quiz'
+import type { Quiz, QuizAttempt, QuizPrompt, QuizSubmission } from '../types/quiz'
+import { ApiRequestError, apiRequest } from './apiClient'
 
-const STORAGE_KEY = 'edulearn.quizAttempts'
+/** What an instructor sends when creating or replacing a module's quiz. */
+export interface QuizInput {
+  title: string
+  passingScore: number
+  questions: {
+    id?: string
+    question: string
+    options: string[]
+    correctIndex: number
+    explanation: string
+  }[]
+}
 
-function readAll(): QuizAttempt[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as QuizAttempt[]) : []
-  } catch {
-    return []
+/** Checks a quiz before sending it, so mistakes are caught with a clear message. */
+export function validateQuizInput(input: QuizInput): string | null {
+  if (!input.title.trim()) return 'Give the quiz a title.'
+  if (
+    !Number.isInteger(input.passingScore) ||
+    input.passingScore < 1 ||
+    input.passingScore > 100
+  ) {
+    return 'The pass mark must be a whole number from 1 to 100.'
   }
-}
+  if (input.questions.length === 0) return 'Add at least one question.'
 
-function writeAll(list: QuizAttempt[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
-  } catch {
-    // ignore
+  for (const [i, q] of input.questions.entries()) {
+    const n = i + 1
+    if (q.question.trim().length < 3) return `Question ${n}: write the question.`
+    if (q.options.length < 2) return `Question ${n}: add at least two options.`
+    if (q.options.some((o) => !o.trim())) {
+      return `Question ${n}: fill in every option, or remove the empty ones.`
+    }
+    if (q.correctIndex < 0 || q.correctIndex >= q.options.length) {
+      return `Question ${n}: mark the correct option.`
+    }
   }
+  return null
 }
 
-export function scoreQuiz(quiz: Quiz, answers: number[]): number {
-  let correct = 0
-  quiz.questions.forEach((q, i) => {
-    if (answers[i] === q.correctIndex) correct++
-  })
-  return Math.round((correct / quiz.questions.length) * 100)
-}
+const enc = encodeURIComponent
+const quizPath = (courseId: string, moduleId: string) =>
+  `/courses/${enc(courseId)}/modules/${enc(moduleId)}/quiz`
 
 export const quizService = {
-  listForUser(userId: string): QuizAttempt[] {
-    return readAll().filter((a) => a.userId === userId)
+  // ----- students -----
+
+  /** The questions only. The correct answers are revealed after submitting. */
+  async getForTaking(quizId: string): Promise<QuizPrompt> {
+    const res = await apiRequest<{ data: { quiz: QuizPrompt } }>(`/quizzes/${enc(quizId)}`)
+    return res.data.quiz
   },
 
-  listForQuiz(userId: string, quizId: string): QuizAttempt[] {
-    return readAll()
-      .filter((a) => a.userId === userId && a.quizId === quizId)
-      .sort(
-        (a, b) =>
-          new Date(b.attemptedAt).getTime() -
-          new Date(a.attemptedAt).getTime(),
-      )
+  /** The server grades the answers and returns the result with the quiz's answers for review. */
+  async submit(quizId: string, answers: number[]): Promise<QuizSubmission> {
+    const res = await apiRequest<{ data: QuizSubmission }>(
+      `/quizzes/${enc(quizId)}/attempts`,
+      { method: 'POST', body: { answers } },
+    )
+    return res.data
   },
 
-  latestAttempt(userId: string, quizId: string): QuizAttempt | undefined {
-    return this.listForQuiz(userId, quizId)[0]
+  async listMine(): Promise<QuizAttempt[]> {
+    const res = await apiRequest<{ data: { attempts: QuizAttempt[] } }>('/quizzes/attempts/me')
+    return res.data.attempts
   },
 
-  bestScore(userId: string, quizId: string): number {
-    const attempts = this.listForQuiz(userId, quizId)
-    return attempts.reduce((max, a) => Math.max(max, a.score), 0)
-  },
+  // ----- instructors -----
 
-  submit(
-    userId: string,
-    quiz: Quiz,
-    answers: number[],
-  ): QuizAttempt {
-    const score = scoreQuiz(quiz, answers)
-    const attempt: QuizAttempt = {
-      id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      quizId: quiz.id,
-      userId,
-      answers,
-      score,
-      passed: score >= quiz.passingScore,
-      attemptedAt: new Date().toISOString(),
+  /** The module's quiz with its answers, or null if it has none yet. */
+  async getForEditing(courseId: string, moduleId: string): Promise<Quiz | null> {
+    try {
+      const res = await apiRequest<{ data: { quiz: Quiz } }>(quizPath(courseId, moduleId))
+      return res.data.quiz
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 404) return null
+      throw err
     }
-    writeAll([attempt, ...readAll()])
-    return attempt
+  },
+
+  async save(courseId: string, moduleId: string, input: QuizInput): Promise<Quiz> {
+    const res = await apiRequest<{ data: { quiz: Quiz } }>(quizPath(courseId, moduleId), {
+      method: 'PUT',
+      body: input,
+    })
+    return res.data.quiz
+  },
+
+  async remove(courseId: string, moduleId: string): Promise<void> {
+    await apiRequest(quizPath(courseId, moduleId), { method: 'DELETE' })
   },
 }

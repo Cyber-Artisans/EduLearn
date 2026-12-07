@@ -11,6 +11,7 @@ import CourseDetailsPage from '../pages/public/CourseDetailsPage'
 import AboutPage from '../pages/public/AboutPage'
 import ContactPage from '../pages/public/ContactPage'
 import NotFoundPage from '../pages/public/NotFoundPage'
+import VerifyCertificatePage from '../pages/public/VerifyCertificatePage'
 
 import LoginPage from '../pages/auth/LoginPage'
 import RegisterPage from '../pages/auth/RegisterPage'
@@ -43,6 +44,7 @@ export function AppRoutes() {
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
+                <Route path="/verify/:code" element={<VerifyCertificatePage />} />
                 <Route path="*" element={<NotFoundPage />} />
             </Route>
 

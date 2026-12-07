@@ -10,8 +10,12 @@ import {
   FiHelpCircle,
 } from 'react-icons/fi'
 import { BuilderLessonRow } from './BuilderLessonRow'
+import { QuizEditorModal } from './QuizEditorModal'
 import type { Course } from '../../types/course'
 import type { Lesson, Module } from '../../types/lesson'
+
+/** A module only has a real (server) id once the curriculum has been saved. */
+const REAL_ID = /^[a-f\d]{24}$/i
 
 interface BuilderModuleCardProps {
   module: Module
@@ -22,6 +26,8 @@ interface BuilderModuleCardProps {
   onDeleteLesson: (lessonId: string) => void
   onMoveLesson: (lessonId: string, direction: 'up' | 'down') => void
   onVideoChanged: (lesson: Lesson, course: Course) => void
+  /** The quiz was created (id) or deleted (undefined). Already saved on the server. */
+  onQuizChanged: (quizId: string | undefined) => void
 }
 
 export function BuilderModuleCard({
@@ -33,6 +39,7 @@ export function BuilderModuleCard({
   onDeleteLesson,
   onMoveLesson,
   onVideoChanged,
+  onQuizChanged,
 }: BuilderModuleCardProps) {
   const [open, setOpen] = useState(true)
   const [editingTitle, setEditingTitle] = useState(false)
@@ -41,6 +48,7 @@ export function BuilderModuleCard({
   const [newLessonTitle, setNewLessonTitle] = useState('')
   const [newLessonDuration, setNewLessonDuration] = useState(10)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [editingQuiz, setEditingQuiz] = useState(false)
 
   function saveTitle() {
     if (!draftTitle.trim()) return
@@ -224,17 +232,19 @@ export function BuilderModuleCard({
               >
                 <FiPlus /> Add lesson
               </button>
-              {!module.quizId && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdate({ quizId: `${module.courseId}-quiz-${module.id}` })
-                  }
-                  className="btn btn-ghost btn-sm"
-                >
-                  <FiHelpCircle /> Add module quiz
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setEditingQuiz(true)}
+                disabled={!REAL_ID.test(module.id)}
+                title={
+                  REAL_ID.test(module.id)
+                    ? undefined
+                    : 'Saving this module… you can add its quiz in a moment.'
+                }
+                className="btn btn-ghost btn-sm"
+              >
+                <FiHelpCircle /> {module.quizId ? 'Edit quiz' : 'Add module quiz'}
+              </button>
               {module.quizId && (
                 <span className="badge badge-accent badge-outline badge-sm">
                   Quiz added
@@ -243,6 +253,18 @@ export function BuilderModuleCard({
             </div>
           )}
         </div>
+      )}
+
+      {editingQuiz && (
+        <QuizEditorModal
+          courseId={module.courseId}
+          moduleId={module.id}
+          moduleTitle={module.title}
+          hasQuiz={Boolean(module.quizId)}
+          onClose={() => setEditingQuiz(false)}
+          onSaved={(quizId) => onQuizChanged(quizId)}
+          onDeleted={() => onQuizChanged(undefined)}
+        />
       )}
 
       {/* Delete confirmation */}
