@@ -10,6 +10,7 @@ import {
   FiHelpCircle,
 } from 'react-icons/fi'
 import { BuilderLessonRow } from './BuilderLessonRow'
+import type { Course } from '../../types/course'
 import type { Lesson, Module } from '../../types/lesson'
 
 interface BuilderModuleCardProps {
@@ -20,6 +21,7 @@ interface BuilderModuleCardProps {
   onUpdateLesson: (lessonId: string, patch: Partial<Lesson>) => void
   onDeleteLesson: (lessonId: string) => void
   onMoveLesson: (lessonId: string, direction: 'up' | 'down') => void
+  onVideoChanged: (lesson: Lesson, course: Course) => void
 }
 
 export function BuilderModuleCard({
@@ -30,6 +32,7 @@ export function BuilderModuleCard({
   onUpdateLesson,
   onDeleteLesson,
   onMoveLesson,
+  onVideoChanged,
 }: BuilderModuleCardProps) {
   const [open, setOpen] = useState(true)
   const [editingTitle, setEditingTitle] = useState(false)
@@ -154,6 +157,7 @@ export function BuilderModuleCard({
           {module.lessons.map((lesson, i) => (
             <BuilderLessonRow
               key={lesson.id}
+              courseId={module.courseId}
               lesson={lesson}
               index={i}
               isFirst={i === 0}
@@ -162,6 +166,7 @@ export function BuilderModuleCard({
               onDelete={() => onDeleteLesson(lesson.id)}
               onMoveUp={() => onMoveLesson(lesson.id, 'up')}
               onMoveDown={() => onMoveLesson(lesson.id, 'down')}
+              onVideoChanged={onVideoChanged}
             />
           ))}
 

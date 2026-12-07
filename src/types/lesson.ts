@@ -10,6 +10,9 @@ export interface Lesson {
   isPreview: boolean
   description: string
   videoUrl?: string
+  /** True if a video exists, even when you may not watch it yet. */
+  hasVideo?: boolean
+  videoDurationSeconds?: number
   resources: LessonResource[]
 }
 
