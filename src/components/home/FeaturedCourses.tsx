@@ -3,10 +3,11 @@ import { FiArrowRight } from 'react-icons/fi'
 import { Container } from '../common/Container'
 import { SectionHeading } from '../common/SectionHeading'
 import { CourseCard } from '../course/CourseCard'
-import { mockCourses } from '../../data/courses'
+import { useCatalog } from '../../hooks/useCatalog'
 
 export function FeaturedCourses() {
-  const featured = [...mockCourses]
+  const { courses } = useCatalog()
+  const featured = [...courses]
     .sort((a, b) => b.rating * b.students - a.rating * a.students)
     .slice(0, 8)
 

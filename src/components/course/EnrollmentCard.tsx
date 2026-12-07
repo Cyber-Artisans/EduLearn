@@ -33,10 +33,12 @@ export function EnrollmentCard({ course }: EnrollmentCardProps) {
   const { isWishlisted, toggle } = useWishlist()
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
+  const [enrolling, setEnrolling] = useState(false)
+  const [enrollError, setEnrollError] = useState<string | null>(null)
   const enrolled = isEnrolled(course.id)
   const wishlisted = isWishlisted(course.id)
 
-  function handleEnroll() {
+  async function handleEnroll() {
     if (!isAuthenticated) {
       navigate(`/login?redirect=/courses/${course.id}`)
       return
@@ -45,7 +47,17 @@ export function EnrollmentCard({ course }: EnrollmentCardProps) {
       navigate(`/learn/${course.id}`)
       return
     }
-    enroll(course.id)
+    setEnrolling(true)
+    setEnrollError(null)
+    try {
+      await enroll(course.id)
+    } catch (err) {
+      setEnrollError(
+        err instanceof Error ? err.message : 'Could not enroll. Please try again.',
+      )
+    } finally {
+      setEnrolling(false)
+    }
   }
 
   function handleWishlist() {
@@ -98,6 +110,7 @@ export function EnrollmentCard({ course }: EnrollmentCardProps) {
           <button
             type="button"
             onClick={handleEnroll}
+            disabled={enrolling}
             className={`btn btn-block btn-lg ${
               enrolled ? 'btn-success' : 'btn-primary'
             }`}
@@ -106,10 +119,18 @@ export function EnrollmentCard({ course }: EnrollmentCardProps) {
               <>
                 <FiCheck /> Go to Course
               </>
+            ) : enrolling ? (
+              'Enrolling…'
             ) : (
               'Enroll Now'
             )}
           </button>
+
+          {enrollError && (
+            <p role="alert" className="text-center text-sm text-error">
+              {enrollError}
+            </p>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <button

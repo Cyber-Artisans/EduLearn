@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FiFilter } from 'react-icons/fi'
 import { Container } from '../../components/common/Container'
 import { CourseGrid } from '../../components/course/CourseGrid'
-import { CourseGridSkeleton } from '../../components/course/CourseGridSkeleton'
 import { CourseSearchInput } from '../../components/course/CourseSearchInput'
 import { FilterSidebar } from '../../components/course/FilterSidebar'
 import { MobileFilterDrawer } from '../../components/course/MobileFilterDrawer'
@@ -10,20 +9,17 @@ import { SortDropdown } from '../../components/course/SortDropdown'
 import { ActiveFilters } from '../../components/course/ActiveFilters'
 import { useCourseFilters } from '../../hooks/useCourseFilters'
 import { filterCourses } from '../../utils/filterCourses'
-import { mockCourses } from '../../data/courses'
-import { mockCategories } from '../../data/categories'
+import { useCatalog } from '../../hooks/useCatalog'
 
 export default function CoursesPage() {
   const { filters, update, clear, activeCount } = useCourseFilters()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const { courses, categories, status, reload } = useCatalog()
 
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 500)
-    return () => clearTimeout(t)
-  }, [])
-
-  const results = useMemo(() => filterCourses(mockCourses, filters), [filters])
+  const results = useMemo(
+    () => filterCourses(courses, filters),
+    [courses, filters],
+  )
 
   return (
     <div className="bg-base-100 min-h-screen">
@@ -42,7 +38,7 @@ export default function CoursesPage() {
             <div className="sticky top-24">
               <FilterSidebar
                 filters={filters}
-                categories={mockCategories}
+                categories={categories}
                 onUpdate={update}
                 onClear={clear}
               />
@@ -81,13 +77,22 @@ export default function CoursesPage() {
 
             <ActiveFilters
               filters={filters}
-              categories={mockCategories}
+              categories={categories}
               onUpdate={update}
               onClear={clear}
             />
 
-            {loading ? (
-              <CourseGridSkeleton count={8} />
+            {status === 'error' && courses.length === 0 ? (
+              <div className="rounded-2xl border border-base-300 bg-base-200 p-10 text-center">
+                <p className="font-semibold">We couldn't load the courses.</p>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm mt-4"
+                  onClick={() => void reload()}
+                >
+                  Try again
+                </button>
+              </div>
             ) : (
               <CourseGrid courses={results} onClear={clear} />
             )}
@@ -99,7 +104,7 @@ export default function CoursesPage() {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         filters={filters}
-        categories={mockCategories}
+        categories={categories}
         onUpdate={update}
         onClear={clear}
         resultCount={results.length}

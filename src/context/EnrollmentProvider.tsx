@@ -9,6 +9,10 @@ import {
 import { enrollmentService } from '../services/enrollmentService'
 import { computeCourseProgress } from '../utils/courseProgress'
 import { createSyncQueue, type SyncHandlers } from '../utils/syncQueue'
+<<<<<<< HEAD
+=======
+import { useAuth } from '../hooks/useAuth'
+>>>>>>> origin/Branch-Rafew
 import { useCatalog } from '../hooks/useCatalog'
 import { useCertificate } from '../hooks/useCertificate'
 import type { Enrollment } from '../types/enrollment'
@@ -43,8 +47,14 @@ export function EnrollmentProvider({
   children,
   userId,
 }: EnrollmentProviderProps) {
+<<<<<<< HEAD
   const { getCourse } = useCatalog()
   const { getByCourse, refresh: refreshCertificates } = useCertificate()
+=======
+  const { user } = useAuth()
+  const { getCourse } = useCatalog()
+  const { issue: issueCertificate } = useCertificate()
+>>>>>>> origin/Branch-Rafew
   const [state, setState] = useState<State>({
     enrollments: [],
     loadedOnce: !userId,
@@ -91,6 +101,27 @@ export function EnrollmentProvider({
     }
   }, [])
 
+<<<<<<< HEAD
+=======
+  // ---------- certificates (still stored in this browser) ----------
+  const issueCertificateFor = useCallback(
+    (courseId: string) => {
+      if (!userId || !user) return
+      const course = getCourse(courseId)
+      if (!course) return
+      // Safe to repeat: returns the existing certificate if there is one.
+      issueCertificate({
+        userId,
+        studentName: user.name,
+        courseId,
+        courseName: course.title,
+        instructorName: course.instructorName,
+      })
+    },
+    [userId, user, issueCertificate, getCourse],
+  )
+
+>>>>>>> origin/Branch-Rafew
   // ---------- background sync of progress ----------
   const handlers = useRef<SyncHandlers<Enrollment>>({
     onIdle: () => {},
@@ -99,17 +130,25 @@ export function EnrollmentProvider({
   useEffect(() => {
     handlers.current = {
       onEach: (server) => {
+<<<<<<< HEAD
         // The server issues the certificate when the last lesson is completed.
         if (server.completedAt && !getByCourse(server.courseId)) {
           void refreshCertificates()
         }
+=======
+        if (server.completedAt) issueCertificateFor(server.courseId)
+>>>>>>> origin/Branch-Rafew
       },
       onIdle: (server) => applyLocal(server),
       onFailure: () => {
         void reload()
       },
     }
+<<<<<<< HEAD
   }, [getByCourse, refreshCertificates, applyLocal, reload])
+=======
+  }, [issueCertificateFor, applyLocal, reload])
+>>>>>>> origin/Branch-Rafew
 
   const [queue] = useState(() =>
     createSyncQueue<Enrollment>(() => handlers.current),

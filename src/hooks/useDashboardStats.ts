@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useEnrollment } from './useEnrollment'
 import { useCertificate } from './useCertificate'
 import { computeCourseProgress } from '../utils/courseProgress'
-import { mockCourses } from '../data/courses'
+import { useCatalog } from './useCatalog'
 import type { Course } from '../types/course'
 import type { Enrollment } from '../types/enrollment'
 
@@ -29,15 +29,16 @@ export interface DashboardStats {
 export function useDashboardStats(): DashboardStats {
   const { enrollments } = useEnrollment()
   const { certificates } = useCertificate()
+  const { getCourse } = useCatalog()
 
   return useMemo(() => {
     const items: EnrolledCourse[] = []
 
     for (const enrollment of enrollments) {
-      const course = mockCourses.find((c) => c.id === enrollment.courseId)
+      const course = getCourse(enrollment.courseId)
       if (!course) continue
 
-      const progress = computeCourseProgress(course.id, enrollment)
+      const progress = computeCourseProgress(course, enrollment)
       items.push({
         course,
         enrollment,
@@ -72,7 +73,7 @@ export function useDashboardStats(): DashboardStats {
       inProgress,
       completed,
     }
-  }, [enrollments, certificates])
+  }, [enrollments, certificates, getCourse])
 }
 
 export function formatLearningTime(minutes: number): string {

@@ -1,5 +1,6 @@
 import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider'
+import { CatalogProvider } from './context/CatalogProvider'
 import { CertificateProvider } from './context/CertificateProvider'
 import { EnrollmentProvider } from './context/EnrollmentProvider'
 import { QuizProvider } from './context/QuizProvider'
@@ -29,7 +30,9 @@ function App() {
     <>
       <BrowserRouter>
         <AuthProvider>
-          <AppShell />
+          <CatalogProvider>
+            <AppShell />
+          </CatalogProvider>
         </AuthProvider>
       </BrowserRouter>
 

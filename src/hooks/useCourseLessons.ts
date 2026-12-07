@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { getModulesForCourse } from '../data/modules'
-import { computeCourseProgress, flattenLessons } from '../utils/courseProgress'
+import { flattenLessons } from '../utils/courseProgress'
 import { useEnrollment } from './useEnrollment'
 import type { Lesson, Module } from '../types/lesson'
 
@@ -17,15 +16,14 @@ export interface CourseLessonsResult {
 
 export function useCourseLessons(
   courseId: string,
+  modules: Module[],
   requestedLessonId: string | null,
 ): CourseLessonsResult {
   const { getEnrollment } = useEnrollment()
   const enrollment = getEnrollment(courseId)
 
   return useMemo(() => {
-    const modules = getModulesForCourse(courseId)
-    const flat = flattenLessons(courseId)
-    const flatLessons = flat.map((f) => f.lesson)
+    const flatLessons = flattenLessons(modules).map((f) => f.lesson)
     const completedSet = new Set(enrollment?.completedLessonIds ?? [])
 
     // Decide which lesson to show:
@@ -48,7 +46,13 @@ export function useCourseLessons(
     const nextLessonId =
       index < flatLessons.length - 1 ? flatLessons[index + 1].id : null
 
-    const progress = computeCourseProgress(courseId, enrollment)
+    const completedCount = flatLessons.filter((l) =>
+      completedSet.has(l.id),
+    ).length
+    const progressPercent =
+      flatLessons.length === 0
+        ? 0
+        : Math.round((completedCount / flatLessons.length) * 100)
 
     return {
       modules,
@@ -58,7 +62,7 @@ export function useCourseLessons(
       prevLessonId,
       nextLessonId,
       completedSet,
-      progressPercent: progress.percent,
+      progressPercent,
     }
-  }, [courseId, requestedLessonId, enrollment])
+  }, [modules, requestedLessonId, enrollment])
 }

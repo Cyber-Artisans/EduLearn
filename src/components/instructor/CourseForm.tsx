@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { FiSave, FiX } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom'
-import { mockCategories } from '../../data/categories'
+import { useCatalog } from '../../hooks/useCatalog'
 import type { Level } from '../../types/course'
 import {
   emptyFormValues,
@@ -36,6 +36,7 @@ export function CourseForm({
   submitting = false,
 }: CourseFormProps) {
   const navigate = useNavigate()
+  const { categories } = useCatalog()
   const [values, setValues] = useState<CourseFormValues>(
     initialValues ?? emptyFormValues(),
   )
@@ -68,7 +69,14 @@ export function CourseForm({
   async function handleSubmit(ev: FormEvent) {
     ev.preventDefault()
     if (!validate()) return
-    await onSubmit(values)
+    try {
+      await onSubmit(values)
+    } catch (err) {
+      setErrors({
+        general:
+          err instanceof Error ? err.message : 'Could not save the course.',
+      })
+    }
   }
 
   return (
@@ -206,7 +214,7 @@ export function CourseForm({
               onChange={(e) => set('categoryId', e.target.value)}
               className="select select-bordered w-full"
             >
-              {mockCategories.map((c) => (
+              {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>

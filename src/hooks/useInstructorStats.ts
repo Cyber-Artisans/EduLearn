@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from './useAuth'
-import { courseService } from '../services/courseService'
-import { enrollmentService } from '../services/enrollmentService'
-import { mockUsers } from '../data/users'
+import { useInstructorCourses } from './useInstructorCourses'
+import {
+  enrollmentService,
+  type InstructorEnrollment,
+} from '../services/enrollmentService'
 import type { Course } from '../types/course'
 import type { Enrollment } from '../types/enrollment'
 
@@ -32,32 +34,37 @@ export interface InstructorStats {
   ratingBuckets: { star: number; count: number; percent: number }[]
   recentEnrollments: RecentEnrollment[]
   topCourse: InstructorCourseStat | null
-}
-
-function findUserName(userId: string): { name: string; avatar: string } {
-  const user = mockUsers.find((u) => u.id === userId)
-  if (user) return { name: user.name, avatar: user.avatar }
-
-  // Fall back to registered users stored in localStorage
-  try {
-    const raw = localStorage.getItem('edulearn.registeredUsers')
-    if (raw) {
-      const list = JSON.parse(raw) as {
-        id: string
-        name: string
-        avatar: string
-      }[]
-      const found = list.find((u) => u.id === userId)
-      if (found) return { name: found.name, avatar: found.avatar }
-    }
-  } catch {
-    // ignore
-  }
-  return { name: 'Anonymous learner', avatar: 'https://i.pravatar.cc/80?u=anon' }
+  isLoading: boolean
 }
 
 export function useInstructorStats(): InstructorStats {
   const { user } = useAuth()
+  const { courses, isLoading: coursesLoading } = useInstructorCourses()
+
+  const isInstructor = user?.role === 'instructor'
+  const [enrollmentState, setEnrollmentState] = useState<{
+    items: InstructorEnrollment[]
+    loaded: boolean
+  }>({ items: [], loaded: false })
+
+  useEffect(() => {
+    if (!isInstructor) return
+    let cancelled = false
+    enrollmentService
+      .listForInstructor()
+      .then((items) => {
+        if (!cancelled) setEnrollmentState({ items, loaded: true })
+      })
+      .catch(() => {
+        if (!cancelled) setEnrollmentState({ items: [], loaded: true })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isInstructor, user?.id])
+
+  const isLoading =
+    coursesLoading || (isInstructor && !enrollmentState.loaded)
 
   return useMemo(() => {
     if (!user) {
@@ -75,17 +82,14 @@ export function useInstructorStats(): InstructorStats {
         })),
         recentEnrollments: [],
         topCourse: null,
+        isLoading,
       }
     }
 
-    // Prefer the linked instructorId (i-001 etc.); fall back to the user's id.
-    const instructorKey = user.instructorId ?? user.id
-    const courses = courseService.listByInstructor(instructorKey)
-
     const courseIds = new Set(courses.map((c) => c.id))
-    const allEnrollments = enrollmentService
-      .list()
-      .filter((e) => courseIds.has(e.courseId))
+    const allEnrollments = enrollmentState.items.filter((e) =>
+      courseIds.has(e.courseId),
+    )
 
     // Group enrollments per course
     const enrollmentsByCourse = new Map<string, Enrollment[]>()
@@ -105,7 +109,7 @@ export function useInstructorStats(): InstructorStats {
         students: uniqueStudents,
         enrollments: list.length,
         revenueEstimate,
-        status: 'published',
+        status: course.status ?? 'published',
       }
     })
 
@@ -144,12 +148,11 @@ export function useInstructorStats(): InstructorStats {
       .slice(0, 8)
       .map((e) => {
         const course = courses.find((c) => c.id === e.courseId)
-        const student = findUserName(e.userId)
         return {
           enrollment: e,
           courseTitle: course?.title ?? 'Unknown course',
-          studentName: student.name,
-          studentAvatar: student.avatar,
+          studentName: e.studentName,
+          studentAvatar: e.studentAvatar,
           at: e.enrolledAt,
         }
       })
@@ -173,6 +176,7 @@ export function useInstructorStats(): InstructorStats {
       ratingBuckets,
       recentEnrollments,
       topCourse,
+      isLoading,
     }
-  }, [user])
+  }, [user, courses, enrollmentState.items, isLoading])
 }

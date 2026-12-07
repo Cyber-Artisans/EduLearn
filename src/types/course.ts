@@ -26,6 +26,8 @@ export interface Course {
   /** Course-level bullet list shown under "Requirements". Optional. */
   requirements?: string[]
   createdAt: string
+  /** Only instructors see their own drafts; the public catalog is published-only. */
+  status?: 'draft' | 'published'
 }
 
 export interface Category {

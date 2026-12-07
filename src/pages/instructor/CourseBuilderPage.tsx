@@ -20,7 +20,11 @@ function tempId(prefix: string): string {
 
 export default function CourseBuilderPage() {
   const { id } = useParams<{ id: string }>()
+<<<<<<< HEAD
   const { getCourse, saveModules, syncCourse, isLoading } = useInstructorCourses()
+=======
+  const { getCourse, saveModules, isLoading } = useInstructorCourses()
+>>>>>>> origin/Branch-Rafew
 
   const course = id ? getCourse(id) : undefined
   const { modules, isLoading: modulesLoading } = useCourseModules(
@@ -59,7 +63,10 @@ export default function CourseBuilderPage() {
       course={course}
       initialModules={modules}
       saveModules={saveModules}
+<<<<<<< HEAD
       syncCourse={syncCourse}
+=======
+>>>>>>> origin/Branch-Rafew
     />
   )
 }
@@ -71,7 +78,10 @@ interface CourseBuilderRunnerProps {
   course: Course
   initialModules: Module[]
   saveModules: (courseId: string, modules: Module[]) => Promise<Module[]>
+<<<<<<< HEAD
   syncCourse: (course: Course) => void
+=======
+>>>>>>> origin/Branch-Rafew
 }
 
 function CourseBuilderRunner({
@@ -79,7 +89,10 @@ function CourseBuilderRunner({
   course,
   initialModules,
   saveModules,
+<<<<<<< HEAD
   syncCourse,
+=======
+>>>>>>> origin/Branch-Rafew
 }: CourseBuilderRunnerProps) {
   const [modules, setModules] = useState<Module[]>(initialModules)
   const [saveState, setSaveState] = useState<SaveState>('idle')
@@ -245,6 +258,7 @@ function CourseBuilderRunner({
         return { ...m, lessons }
       }),
     )
+<<<<<<< HEAD
   }
 
   /** A video was uploaded or removed: take over the server's version of that lesson. */
@@ -282,6 +296,8 @@ function CourseBuilderRunner({
     const next = latest.current.map((m) => (m.id === moduleId ? { ...m, quizId } : m))
     latest.current = next
     setModules(next)
+=======
+>>>>>>> origin/Branch-Rafew
   }
 
   const totalLessons = modules.reduce((s, m) => s + m.lessons.length, 0)

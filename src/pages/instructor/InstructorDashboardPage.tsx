@@ -22,6 +22,14 @@ export default function InstructorDashboardPage() {
   const firstName = user?.name.split(' ')[0] ?? 'there'
   const hasCourses = stats.courses.length > 0
 
+  if (stats.isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8">
       {/* Header */}

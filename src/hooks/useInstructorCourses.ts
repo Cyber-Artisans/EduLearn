@@ -82,6 +82,7 @@ export function useInstructorCourses() {
       return saved.modules
     },
     [replaceCourse, reloadCatalog],
+<<<<<<< HEAD
   )
 
   /** Take over a course the server just changed (e.g. its length after a video upload). */
@@ -91,6 +92,8 @@ export function useInstructorCourses() {
       void reloadCatalog({ silent: true })
     },
     [replaceCourse, reloadCatalog],
+=======
+>>>>>>> origin/Branch-Rafew
   )
 
   const getCourse = useCallback(
@@ -107,6 +110,9 @@ export function useInstructorCourses() {
     deleteCourse,
     getCourse,
     saveModules,
+<<<<<<< HEAD
     syncCourse,
+=======
+>>>>>>> origin/Branch-Rafew
   }
 }

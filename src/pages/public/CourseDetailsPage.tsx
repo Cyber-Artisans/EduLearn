@@ -9,14 +9,27 @@ import { CurriculumAccordion } from '../../components/course/CurriculumAccordion
 import { InstructorCard } from '../../components/course/InstructorCard'
 import { ReviewsSection } from '../../components/course/ReviewsSection'
 import { EnrollmentCard } from '../../components/course/EnrollmentCard'
-import { mockCourses } from '../../data/courses'
-import { mockInstructors } from '../../data/instructors'
-import { getModulesForCourse } from '../../data/modules'
 import { getReviewsForCourse } from '../../data/reviews'
+import { useCatalog } from '../../hooks/useCatalog'
+import { useCourse } from '../../hooks/useCourse'
+import { useCourseModules } from '../../hooks/useCourseModules'
+import type { Instructor } from '../../types/instructor'
 
 export default function CourseDetailsPage() {
   const { id } = useParams<{ id: string }>()
-  const course = mockCourses.find((c) => c.id === id)
+  const { getInstructor } = useCatalog()
+  const { course, isLoading } = useCourse(id)
+  const { modules } = useCourseModules(course?.id)
+
+  if (isLoading) {
+    return (
+      <Container className="py-24">
+        <div className="flex justify-center">
+          <span className="loading loading-spinner loading-lg text-primary" />
+        </div>
+      </Container>
+    )
+  }
 
   if (!course) {
     return (
@@ -35,29 +48,42 @@ export default function CourseDetailsPage() {
     )
   }
 
-  const instructor =
-    mockInstructors.find((i) => i.id === course.instructorId) ??
-    mockInstructors[0]
+  // Instructors only appear in the catalog once they have a published course.
+  const instructor: Instructor = getInstructor(course.instructorId) ?? {
+    id: course.instructorId,
+    name: course.instructorName,
+    avatar: `https://i.pravatar.cc/200?u=${course.instructorId}`,
+    headline: 'Instructor',
+    bio: '',
+    courseCount: 0,
+    studentCount: 0,
+    rating: 0,
+  }
 
-  const modules = getModulesForCourse(course.id)
   const reviews = getReviewsForCourse(course.id)
 
-  // Simple deterministic outcomes/requirements per course (mock)
-  const outcomes = [
-    `Build real projects with ${course.tags[0] ?? course.title}`,
-    `Understand core ${course.categoryName.toLowerCase()} concepts deeply`,
-    'Write clean, production-ready code',
-    'Debug and troubleshoot common issues',
-    'Apply best practices from industry professionals',
-    `Complete a portfolio-ready final project in ${course.durationHours} hours`,
-  ]
+  // Use what the instructor wrote; fall back to generic bullets if they left it empty.
+  const outcomes =
+    course.outcomes && course.outcomes.length > 0
+      ? course.outcomes
+      : [
+          `Build real projects with ${course.tags[0] ?? course.title}`,
+          `Understand core ${course.categoryName.toLowerCase()} concepts deeply`,
+          'Write clean, production-ready code',
+          'Debug and troubleshoot common issues',
+          'Apply best practices from industry professionals',
+          `Complete a portfolio-ready final project in ${course.durationHours} hours`,
+        ]
 
-  const requirements = [
-    'A computer with internet access',
-    'No prior experience required (beginners welcome)',
-    'Willingness to learn and practice',
-    'Basic familiarity with using a code editor is helpful',
-  ]
+  const requirements =
+    course.requirements && course.requirements.length > 0
+      ? course.requirements
+      : [
+          'A computer with internet access',
+          'No prior experience required (beginners welcome)',
+          'Willingness to learn and practice',
+          'Basic familiarity with using a code editor is helpful',
+        ]
 
   return (
     <>
@@ -77,7 +103,7 @@ export default function CourseDetailsPage() {
             />
           </div>
 
-          <div className='sticky top-24'>
+          <div className="sticky top-24">
             <EnrollmentCard course={course} />
           </div>
         </div>
