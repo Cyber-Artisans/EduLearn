@@ -1,9 +1,16 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { enrollmentService } from '../services/enrollmentService'
 import { computeCourseProgress } from '../utils/courseProgress'
-import { mockCourses } from '../data/courses'
-import { mockInstructors } from '../data/instructors'
+import { createSyncQueue, type SyncHandlers } from '../utils/syncQueue'
 import { useAuth } from '../hooks/useAuth'
+import { useCatalog } from '../hooks/useCatalog'
 import { useCertificate } from '../hooks/useCertificate'
 import type { Enrollment } from '../types/enrollment'
 import {
@@ -16,151 +23,217 @@ interface EnrollmentProviderProps {
   userId: string | null
 }
 
+interface State {
+  enrollments: Enrollment[]
+  /** True once the first load has finished (guests have nothing to load). */
+  loadedOnce: boolean
+  error: string | null
+}
+
+function upsert(list: Enrollment[], next: Enrollment): Enrollment[] {
+  return list.some((e) => e.courseId === next.courseId)
+    ? list.map((e) => (e.courseId === next.courseId ? next : e))
+    : [next, ...list]
+}
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : 'Could not load your courses.'
+}
+
 export function EnrollmentProvider({
   children,
   userId,
 }: EnrollmentProviderProps) {
   const { user } = useAuth()
+  const { getCourse } = useCatalog()
   const { issue: issueCertificate } = useCertificate()
-  const [enrollments, setEnrollments] = useState<Enrollment[]>(() =>
-    userId
-      ? enrollmentService.list().filter((e) => e.userId === userId)
-      : [],
-  )
+  const [state, setState] = useState<State>({
+    enrollments: [],
+    loadedOnce: !userId,
+    error: null,
+  })
 
-  const refresh = useCallback(() => {
-    if (!userId) {
-      setEnrollments([])
-      return
+  // The newest list, readable from callbacks without making them change identity.
+  const latest = useRef<Enrollment[]>([])
+  useEffect(() => {
+    latest.current = state.enrollments
+  }, [state.enrollments])
+
+  /** Put one enrollment (from the server or an instant estimate) into the list. */
+  const applyLocal = useCallback((next: Enrollment) => {
+    latest.current = upsert(latest.current, next)
+    setState((prev) => ({ ...prev, enrollments: upsert(prev.enrollments, next) }))
+  }, [])
+
+  // ---------- load ----------
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    enrollmentService
+      .listMine()
+      .then((enrollments) => {
+        if (!cancelled) setState({ enrollments, loadedOnce: true, error: null })
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setState({ enrollments: [], loadedOnce: true, error: messageOf(err) })
+        }
+      })
+    return () => {
+      cancelled = true
     }
-    setEnrollments(enrollmentService.list().filter((e) => e.userId === userId))
   }, [userId])
 
-  const enroll = useCallback(
-    (courseId: string) => {
-      if (!userId) return
-      enrollmentService.enroll(userId, courseId)
-      refresh()
-    },
-    [userId, refresh],
-  )
+  const reload = useCallback(async () => {
+    try {
+      const enrollments = await enrollmentService.listMine()
+      setState({ enrollments, loadedOnce: true, error: null })
+    } catch (err) {
+      setState((prev) => ({ ...prev, loadedOnce: true, error: messageOf(err) }))
+    }
+  }, [])
 
-  const unenroll = useCallback(
-    (courseId: string) => {
-      if (!userId) return
-      enrollmentService.unenroll(userId, courseId)
-      refresh()
-    },
-    [userId, refresh],
-  )
-
-  const isEnrolled = useCallback(
-    (courseId: string) => enrollments.some((e) => e.courseId === courseId),
-    [enrollments],
-  )
-
-  const getEnrollment = useCallback(
-    (courseId: string) => enrollments.find((e) => e.courseId === courseId),
-    [enrollments],
-  )
-
+  // ---------- certificates (still stored in this browser) ----------
   const issueCertificateFor = useCallback(
     (courseId: string) => {
       if (!userId || !user) return
-      const course = mockCourses.find((c) => c.id === courseId)
+      const course = getCourse(courseId)
       if (!course) return
-
-      const instructor =
-        mockInstructors.find((i) => i.id === course.instructorId) ??
-        mockInstructors[0]
-
-      const cert = issueCertificate({
+      // Safe to repeat: returns the existing certificate if there is one.
+      issueCertificate({
         userId,
         studentName: user.name,
         courseId,
         courseName: course.title,
-        instructorName: instructor.name,
+        instructorName: course.instructorName,
       })
-
-      if (cert) {
-        enrollmentService.updateProgress(userId, courseId, {
-          certificateId: cert.id,
-        })
-      }
     },
-    [userId, user, issueCertificate],
+    [userId, user, issueCertificate, getCourse],
+  )
+
+  // ---------- background sync of progress ----------
+  const handlers = useRef<SyncHandlers<Enrollment>>({
+    onIdle: () => {},
+    onFailure: () => {},
+  })
+  useEffect(() => {
+    handlers.current = {
+      onEach: (server) => {
+        if (server.completedAt) issueCertificateFor(server.courseId)
+      },
+      onIdle: (server) => applyLocal(server),
+      onFailure: () => {
+        void reload()
+      },
+    }
+  }, [issueCertificateFor, applyLocal, reload])
+
+  const [queue] = useState(() =>
+    createSyncQueue<Enrollment>(() => handlers.current),
+  )
+
+  // ---------- actions ----------
+  const enroll = useCallback(
+    async (courseId: string) => {
+      if (!userId) return
+      applyLocal(await enrollmentService.enroll(courseId))
+    },
+    [userId, applyLocal],
+  )
+
+  const unenroll = useCallback(
+    async (courseId: string) => {
+      if (!userId) return
+      await enrollmentService.unenroll(courseId)
+      latest.current = latest.current.filter((e) => e.courseId !== courseId)
+      setState((prev) => ({
+        ...prev,
+        enrollments: prev.enrollments.filter((e) => e.courseId !== courseId),
+      }))
+    },
+    [userId],
+  )
+
+  const isEnrolled = useCallback(
+    (courseId: string) =>
+      state.enrollments.some((e) => e.courseId === courseId),
+    [state.enrollments],
+  )
+
+  const getEnrollment = useCallback(
+    (courseId: string) =>
+      state.enrollments.find((e) => e.courseId === courseId),
+    [state.enrollments],
   )
 
   const markLessonComplete = useCallback(
-    (courseId: string, lessonId: string) => {
+    (courseId: string, lessonId: string, lessonIds?: string[]) => {
       if (!userId) return
-      const current = enrollmentService.getByCourse(userId, courseId)
-      if (!current) return
-      if (current.completedLessonIds.includes(lessonId)) return
+      const current = latest.current.find((e) => e.courseId === courseId)
+      if (!current || current.completedLessonIds.includes(lessonId)) return
 
       const completedLessonIds = [...current.completedLessonIds, lessonId]
-      const progress = computeCourseProgress(courseId, {
+      const course = getCourse(courseId)
+      const estimate = course
+        ? computeCourseProgress(
+            course,
+            { ...current, completedLessonIds },
+            lessonIds,
+          ).percent
+        : current.progressPercent
+
+      applyLocal({
         ...current,
         completedLessonIds,
-      })
-
-      enrollmentService.updateProgress(userId, courseId, {
-        completedLessonIds,
-        progressPercent: progress.percent,
         lastLessonId: lessonId,
-        completedAt: progress.isComplete
-          ? new Date().toISOString()
-          : undefined,
+        progressPercent: estimate,
       })
-
-      if (progress.isComplete) {
-        issueCertificateFor(courseId)
-      }
-
-      refresh()
+      void queue.push(() => enrollmentService.completeLesson(courseId, lessonId))
     },
-    [userId, refresh, issueCertificateFor],
+    [userId, getCourse, applyLocal, queue],
   )
 
   const markLessonIncomplete = useCallback(
-    (courseId: string, lessonId: string) => {
+    (courseId: string, lessonId: string, lessonIds?: string[]) => {
       if (!userId) return
-      const current = enrollmentService.getByCourse(userId, courseId)
-      if (!current) return
-      if (!current.completedLessonIds.includes(lessonId)) return
+      const current = latest.current.find((e) => e.courseId === courseId)
+      if (!current || !current.completedLessonIds.includes(lessonId)) return
 
       const completedLessonIds = current.completedLessonIds.filter(
         (id) => id !== lessonId,
       )
-      const progress = computeCourseProgress(courseId, {
-        ...current,
-        completedLessonIds,
-      })
+      const course = getCourse(courseId)
+      const estimate = course
+        ? computeCourseProgress(
+            course,
+            { ...current, completedLessonIds },
+            lessonIds,
+          ).percent
+        : current.progressPercent
 
-      enrollmentService.updateProgress(userId, courseId, {
-        completedLessonIds,
-        progressPercent: progress.percent,
-      })
-
-      refresh()
+      applyLocal({ ...current, completedLessonIds, progressPercent: estimate })
+      void queue.push(() =>
+        enrollmentService.uncompleteLesson(courseId, lessonId),
+      )
     },
-    [userId, refresh],
+    [userId, getCourse, applyLocal, queue],
   )
 
   const setLastLesson = useCallback(
     (courseId: string, lessonId: string) => {
       if (!userId) return
-      enrollmentService.updateProgress(userId, courseId, {
-        lastLessonId: lessonId,
-      })
-      refresh()
+      const current = latest.current.find((e) => e.courseId === courseId)
+      if (!current || current.lastLessonId === lessonId) return
+
+      applyLocal({ ...current, lastLessonId: lessonId })
+      void queue.push(() => enrollmentService.setLastLesson(courseId, lessonId))
     },
-    [userId, refresh],
+    [userId, applyLocal, queue],
   )
 
   const value = useMemo<EnrollmentContextValue>(
     () => ({
-      enrollments,
+      enrollments: state.enrollments,
       isEnrolled,
       getEnrollment,
       enroll,
@@ -170,7 +243,7 @@ export function EnrollmentProvider({
       setLastLesson,
     }),
     [
-      enrollments,
+      state.enrollments,
       isEnrolled,
       getEnrollment,
       enroll,
@@ -181,9 +254,36 @@ export function EnrollmentProvider({
     ],
   )
 
+  // Wait for the first load so no page briefly shows "not enrolled" by mistake.
+  if (!state.loadedOnce) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-base-100">
+        <span className="loading loading-spinner loading-lg text-primary" />
+        <p className="text-sm text-base-content/60">Loading your courses…</p>
+      </div>
+    )
+  }
+
   return (
     <EnrollmentContext.Provider value={value}>
       {children}
+      {state.error && (
+        <div
+          role="alert"
+          className="alert alert-warning fixed bottom-4 right-4 z-50 w-auto max-w-sm shadow-lg"
+        >
+          <span className="text-sm">
+            Couldn't load your enrollments. {state.error}
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void reload()}
+          >
+            Retry
+          </button>
+        </div>
+      )}
     </EnrollmentContext.Provider>
   )
 }

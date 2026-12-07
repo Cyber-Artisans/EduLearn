@@ -3,14 +3,15 @@ import { FiHeart, FiTrash2 } from 'react-icons/fi'
 import { CourseCard } from '../../components/course/CourseCard'
 import { EmptyState } from '../../components/common/EmptyState'
 import { useWishlist } from '../../hooks/useWishlist'
-import { mockCourses } from '../../data/courses'
+import { useCatalog } from '../../hooks/useCatalog'
 import type { Course } from '../../types/course'
 
 export default function WishlistPage() {
   const { wishlistIds, clear } = useWishlist()
+  const { getCourse } = useCatalog()
 
   const wishlistedCourses: Course[] = wishlistIds
-    .map((id) => mockCourses.find((c) => c.id === id))
+    .map((id) => getCourse(id))
     .filter((c): c is Course => Boolean(c))
 
   return (

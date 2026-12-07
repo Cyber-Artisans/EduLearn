@@ -7,10 +7,11 @@ import {
   FiHelpCircle,
 } from 'react-icons/fi'
 import type { IconType } from 'react-icons'
-import { mockCourses } from '../../data/courses'
+import { useCatalog } from '../../hooks/useCatalog'
 import { useEnrollment } from '../../hooks/useEnrollment'
 import { useCertificate } from '../../hooks/useCertificate'
 import { computeCourseProgress } from '../../utils/courseProgress'
+import type { Course } from '../../types/course'
 import type { Enrollment } from '../../types/enrollment'
 import type { Certificate } from '../../types/certificate'
 
@@ -32,14 +33,15 @@ interface Activity {
 function buildFeed(
   enrollments: Enrollment[],
   getByCourse: (courseId: string) => Certificate | undefined,
+  getCourse: (courseId: string) => Course | undefined,
 ): Activity[] {
   const events: Activity[] = []
 
   for (const enrollment of enrollments) {
-    const course = mockCourses.find((c) => c.id === enrollment.courseId)
+    const course = getCourse(enrollment.courseId)
     if (!course) continue
 
-    const progress = computeCourseProgress(course.id, enrollment)
+    const progress = computeCourseProgress(course, enrollment)
     const enrollDate = new Date(enrollment.enrolledAt).getTime()
 
     events.push({
@@ -125,10 +127,11 @@ function formatRelative(iso: string): string {
 export function ActivityFeed() {
   const { enrollments } = useEnrollment()
   const { getByCourse } = useCertificate()
+  const { getCourse } = useCatalog()
 
   const feed = useMemo(
-    () => buildFeed(enrollments, getByCourse),
-    [enrollments, getByCourse],
+    () => buildFeed(enrollments, getByCourse, getCourse),
+    [enrollments, getByCourse, getCourse],
   )
 
   if (feed.length === 0) {

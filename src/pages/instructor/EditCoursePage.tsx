@@ -13,10 +13,18 @@ import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 export default function EditCoursePage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { getCourse, updateCourse } = useInstructorCourses()
+  const { getCourse, updateCourse, isLoading } = useInstructorCourses()
   const [submitting, setSubmitting] = useState(false)
 
   const course = id ? getCourse(id) : undefined
+
+  if (!course && isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    )
+  }
 
   if (!course) {
     return (
@@ -38,7 +46,7 @@ export default function EditCoursePage() {
     try {
       if (!id) return
       const input = formValuesToInput(values)
-      updateCourse(id, {
+      await updateCourse(id, {
         title: input.title,
         description: input.description,
         longDescription: input.longDescription,

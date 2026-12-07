@@ -7,23 +7,23 @@ import {
   formValuesToInput,
   type CourseFormValues,
 } from '../../components/instructor/courseFormHelpers'
+import { useCatalog } from '../../hooks/useCatalog'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 
 export default function CreateCoursePage() {
   const navigate = useNavigate()
   const { createCourse } = useInstructorCourses()
+  const { categories } = useCatalog()
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(values: CourseFormValues) {
     setSubmitting(true)
     try {
       const input = formValuesToInput(values)
-      const created = createCourse(input)
-      if (created) {
-        navigate(`/instructor/courses/${created.id}/builder`, {
-          replace: true,
-        })
-      }
+      const created = await createCourse(input)
+      navigate(`/instructor/courses/${created.id}/builder`, {
+        replace: true,
+      })
     } finally {
       setSubmitting(false)
     }
@@ -48,7 +48,7 @@ export default function CreateCoursePage() {
 
       <CourseForm
         mode="create"
-        initialValues={emptyFormValues()}
+        initialValues={emptyFormValues(categories[0]?.id)}
         onSubmit={handleSubmit}
         onCancel={() => navigate('/instructor/courses')}
         submitting={submitting}

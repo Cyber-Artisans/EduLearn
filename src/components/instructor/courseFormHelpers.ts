@@ -1,4 +1,3 @@
-import { mockCategories } from '../../data/categories'
 import type { Course, Level } from '../../types/course'
 import type { CreateCourseInput } from '../../services/courseService'
 
@@ -16,13 +15,13 @@ export interface CourseFormValues {
   outcomes: string
 }
 
-export function emptyFormValues(): CourseFormValues {
+export function emptyFormValues(defaultCategoryId = ''): CourseFormValues {
   return {
     title: '',
     description: '',
     longDescription: '',
     thumbnail: '',
-    categoryId: mockCategories[0]?.id ?? '',
+    categoryId: defaultCategoryId,
     level: 'Beginner',
     price: 0,
     isFree: false,
@@ -48,9 +47,7 @@ export function courseToFormValues(course: Course): CourseFormValues {
   }
 }
 
-export function formValuesToInput(
-  values: CourseFormValues,
-): Omit<CreateCourseInput, 'instructorId' | 'instructorName'> {
+export function formValuesToInput(values: CourseFormValues): CreateCourseInput {
   return {
     title: values.title,
     description: values.description,

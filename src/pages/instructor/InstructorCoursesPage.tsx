@@ -15,10 +15,11 @@ import type { Course } from '../../types/course'
 type Filter = 'all' | 'free' | 'paid'
 
 export default function InstructorCoursesPage() {
-  const { courses, deleteCourse } = useInstructorCourses()
+  const { courses, deleteCourse, isLoading } = useInstructorCourses()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [confirmDelete, setConfirmDelete] = useState<Course | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -32,6 +33,14 @@ export default function InstructorCoursesPage() {
       )
     })
   }, [courses, query, filter])
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-20">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8">
@@ -48,6 +57,12 @@ export default function InstructorCoursesPage() {
           <FiPlusCircle /> Create course
         </Link>
       </header>
+
+      {deleteError && (
+        <div role="alert" className="alert alert-error py-3 text-sm">
+          {deleteError}
+        </div>
+      )}
 
       {courses.length === 0 ? (
         <EmptyState
@@ -217,8 +232,16 @@ export default function InstructorCoursesPage() {
                 type="button"
                 className="btn btn-error"
                 onClick={() => {
-                  deleteCourse(confirmDelete.id)
+                  const id = confirmDelete.id
                   setConfirmDelete(null)
+                  setDeleteError(null)
+                  deleteCourse(id).catch((err) =>
+                    setDeleteError(
+                      err instanceof Error
+                        ? err.message
+                        : 'Could not delete the course.',
+                    ),
+                  )
                 }}
               >
                 Delete

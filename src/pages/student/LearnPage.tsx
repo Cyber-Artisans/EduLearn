@@ -14,7 +14,8 @@ import { LessonNav } from '../../components/lesson/LessonNav'
 import { EmptyState } from '../../components/common/EmptyState'
 import { useCourseLessons } from '../../hooks/useCourseLessons'
 import { useEnrollment } from '../../hooks/useEnrollment'
-import { mockCourses } from '../../data/courses'
+import { useCourse } from '../../hooks/useCourse'
+import { useCourseModules } from '../../hooks/useCourseModules'
 
 export default function LearnPage() {
   const { courseId } = useParams<{ courseId: string }>()
@@ -23,16 +24,19 @@ export default function LearnPage() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const contentRef = useRef<HTMLDivElement | null>(null)
 
-  const course = mockCourses.find((c) => c.id === courseId)
+  const { course, isLoading: courseLoading } = useCourse(courseId)
+  const { modules: loadedModules, isLoading: modulesLoading } =
+    useCourseModules(courseId)
 
   const {
     modules,
+    flatLessons,
     currentLesson,
     prevLessonId,
     nextLessonId,
     completedSet,
     progressPercent,
-  } = useCourseLessons(courseId ?? '', params.get('lesson'))
+  } = useCourseLessons(courseId ?? '', loadedModules, params.get('lesson'))
 
   const { markLessonComplete, markLessonIncomplete, setLastLesson, isEnrolled } =
     useEnrollment()
@@ -52,6 +56,14 @@ export default function LearnPage() {
     const next = new URLSearchParams(params)
     next.set('lesson', lessonId)
     setParams(next, { replace: false })
+  }
+
+  if (courseLoading || modulesLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    )
   }
 
   if (!course) {
@@ -164,9 +176,17 @@ export default function LearnPage() {
                   onToggleComplete={() => {
                     if (!courseId || !currentLesson) return
                     if (isCompleted) {
-                      markLessonIncomplete(courseId, currentLesson.id)
+                      markLessonIncomplete(
+                        courseId,
+                        currentLesson.id,
+                        flatLessons.map((l) => l.id),
+                      )
                     } else {
-                      markLessonComplete(courseId, currentLesson.id)
+                      markLessonComplete(
+                        courseId,
+                        currentLesson.id,
+                        flatLessons.map((l) => l.id),
+                      )
                       // Auto-advance to next lesson after a short delay.
                       if (nextLessonId) {
                         setTimeout(
