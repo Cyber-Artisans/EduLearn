@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { FiLock } from 'react-icons/fi'
-import { useAuth } from '../../hooks/useAuth'
-import { AuthError } from '../../services/authService'
+import { authService } from '../../services/authService'
 
 interface FormErrors {
   current?: string
@@ -11,8 +10,6 @@ interface FormErrors {
 }
 
 export function PasswordForm() {
-  const { user } = useAuth()
-
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -38,11 +35,8 @@ export function PasswordForm() {
     setSaving(true)
     setErrors({})
 
-    // Mock: no backend to actually verify or persist the change. We just
-    // simulate the request/response cycle so the UI flow is complete.
     try {
-      await new Promise((resolve) => setTimeout(resolve, 700))
-      if (!user) throw new AuthError('You must be logged in.')
+      await authService.changePassword(current, next)
       setSaved(true)
       setCurrent('')
       setNext('')
@@ -62,7 +56,7 @@ export function PasswordForm() {
     <section className="card-edulearn">
       <h2 className="text-lg font-bold mb-1">Change password</h2>
       <p className="text-sm text-base-content/60 mb-5">
-        Use at least 6 characters. This is a mock — no password is stored.
+        Use at least 6 characters.
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>

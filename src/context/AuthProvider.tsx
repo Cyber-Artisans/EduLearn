@@ -1,5 +1,11 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { authService } from '../services/authService'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import { AuthError, authService } from '../services/authService'
 import type { Role, User } from '../types/user'
 import { AuthContext, type AuthContextValue } from './AuthContext'
 
@@ -13,11 +19,35 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
   const [isLoading, setIsLoading] = useState(false)
 
+  // On page load, confirm the saved session with the server. This picks up
+  // profile changes made elsewhere and signs the user out if the token expired.
+  useEffect(() => {
+    if (!authService.getToken()) return
+    let cancelled = false
+
+    authService
+      .refreshCurrentUser()
+      .then((fresh) => {
+        if (!cancelled) setUser(fresh)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof AuthError && err.status === 401) {
+          authService.logout()
+          setUser(null)
+        }
+        // Network problem: keep the saved user so the app still opens.
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true)
     try {
       const next = await authService.login(email, password)
-      authService.setCurrentUser(next)
       setUser(next)
       return next
     } finally {
@@ -35,7 +65,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsLoading(true)
       try {
         const next = await authService.register(input)
-        authService.setCurrentUser(next)
         setUser(next)
         return next
       } finally {
@@ -50,7 +79,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (!user) throw new Error('Not authenticated')
       setIsLoading(true)
       try {
-        const next = await authService.updateProfile(user.id, patch)
+        const next = await authService.updateProfile(patch)
         setUser(next)
         return next
       } finally {

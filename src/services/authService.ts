@@ -1,109 +1,89 @@
-import { mockUsers } from '../data/users'
-import type { Role, User, UserRecord } from '../types/user'
+import type { Role, User } from '../types/user'
+import { ApiRequestError, apiRequest, tokenStore } from './apiClient'
 
 const STORAGE_KEY = 'edulearn.user'
-const REGISTERED_KEY = 'edulearn.registeredUsers'
-const PROFILE_OVERRIDES_KEY = 'edulearn.profileOverrides'
-const SESSION_DELAY_MS = 600
 
 export class AuthError extends Error {
-  constructor(message: string) {
+  /** HTTP status from the server (0 = could not reach the server). */
+  readonly status: number
+
+  constructor(message: string, status = 0) {
     super(message)
     this.name = 'AuthError'
+    this.status = status
   }
 }
 
-function delay<T>(value: T, ms = SESSION_DELAY_MS): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(value), ms))
+interface SessionResponse {
+  data: { user: User; token: string }
 }
 
-function stripPassword(record: UserRecord): User {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { password: _password, ...user } = record
-  return user
+interface UserResponse {
+  data: { user: User }
 }
 
-function readRegistered(): UserRecord[] {
+/** Calls the API and reports failures as AuthError, which the auth pages already handle. */
+async function call<T>(
+  path: string,
+  options?: Parameters<typeof apiRequest>[1],
+): Promise<T> {
   try {
-    const raw = localStorage.getItem(REGISTERED_KEY)
-    if (!raw) return []
+    return await apiRequest<T>(path, options)
+  } catch (err) {
+    if (err instanceof ApiRequestError) {
+      throw new AuthError(err.message, err.status)
+    }
+    throw err
+  }
+}
+
+function readCachedUser(): User | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return null
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as UserRecord[]) : []
+    return parsed && typeof parsed === 'object' ? (parsed as User) : null
   } catch {
-    return []
+    return null
   }
 }
 
-function writeRegistered(list: UserRecord[]): void {
+function writeCachedUser(user: User | null): void {
   try {
-    localStorage.setItem(REGISTERED_KEY, JSON.stringify(list))
+    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+    else localStorage.removeItem(STORAGE_KEY)
   } catch {
     // ignore
   }
-}
-
-function readOverrides(): Record<string, Partial<User>> {
-  try {
-    const raw = localStorage.getItem(PROFILE_OVERRIDES_KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw)
-    return parsed && typeof parsed === 'object'
-      ? (parsed as Record<string, Partial<User>>)
-      : {}
-  } catch {
-    return {}
-  }
-}
-
-function writeOverrides(data: Record<string, Partial<User>>): void {
-  try {
-    localStorage.setItem(PROFILE_OVERRIDES_KEY, JSON.stringify(data))
-  } catch {
-    // ignore
-  }
-}
-
-function applyOverride(user: User): User {
-  const overrides = readOverrides()
-  return overrides[user.id] ? { ...user, ...overrides[user.id] } : user
-}
-
-function allUsers(): UserRecord[] {
-  return [...mockUsers, ...readRegistered()]
 }
 
 export const authService = {
+  getToken(): string | null {
+    return tokenStore.get()
+  },
+
+  /**
+   * The user saved from the last login, for an instant first render.
+   * Without a saved token there is no real session, so this is null.
+   */
   getCurrentUser(): User | null {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (!raw) return null
-      const parsed = JSON.parse(raw)
-      if (!parsed || typeof parsed !== 'object') return null
-      // Re-apply any saved profile overrides so a rename survives reload.
-      return applyOverride(parsed as User)
-    } catch {
-      return null
-    }
+    if (!tokenStore.get()) return null
+    return readCachedUser()
   },
 
   setCurrentUser(user: User | null): void {
-    try {
-      if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
-      else localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      // ignore
-    }
+    writeCachedUser(user)
   },
 
   async login(email: string, password: string): Promise<User> {
-    const normalized = email.trim().toLowerCase()
-    const record = allUsers().find(
-      (u) => u.email.toLowerCase() === normalized,
-    )
-    if (!record) throw new AuthError('No account found with that email.')
-    if (record.password !== password)
-      throw new AuthError('Incorrect password. Please try again.')
-    return delay(applyOverride(stripPassword(record)))
+    const res = await call<SessionResponse>('/auth/login', {
+      method: 'POST',
+      body: { email: email.trim(), password },
+      auth: false,
+    })
+    tokenStore.set(res.data.token)
+    writeCachedUser(res.data.user)
+    return res.data.user
   },
 
   async register(input: {
@@ -112,52 +92,57 @@ export const authService = {
     password: string
     role?: Role
   }): Promise<User> {
-    const normalized = input.email.trim().toLowerCase()
-
-    if (allUsers().some((u) => u.email.toLowerCase() === normalized)) {
-      throw new AuthError('An account with that email already exists.')
-    }
-
-    const record: UserRecord = {
-      id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: input.name.trim(),
-      email: normalized,
-      password: input.password,
-      avatar: `https://i.pravatar.cc/200?u=${encodeURIComponent(normalized)}`,
-      role: input.role ?? 'student',
-      bio: '',
-      joinedAt: new Date().toISOString().slice(0, 10),
-    }
-
-    writeRegistered([...readRegistered(), record])
-    return delay(stripPassword(record))
+    const res = await call<SessionResponse>('/auth/register', {
+      method: 'POST',
+      body: {
+        name: input.name.trim(),
+        email: input.email.trim(),
+        password: input.password,
+        role: input.role,
+      },
+      auth: false,
+    })
+    tokenStore.set(res.data.token)
+    writeCachedUser(res.data.user)
+    return res.data.user
   },
 
-  /** Update the current user's profile. Persists as an override. */
+  /** Asks the server who is logged in. Fails with status 401 if the token expired. */
+  async refreshCurrentUser(): Promise<User> {
+    const res = await call<UserResponse>('/auth/me')
+    writeCachedUser(res.data.user)
+    return res.data.user
+  },
+
   async updateProfile(
-    userId: string,
     patch: Partial<Pick<User, 'name' | 'bio' | 'avatar'>>,
   ): Promise<User> {
-    const current = this.getCurrentUser()
-    if (!current || current.id !== userId) {
-      throw new AuthError('You must be logged in to update your profile.')
-    }
-
-    const overrides = readOverrides()
-    overrides[userId] = { ...overrides[userId], ...patch }
-    writeOverrides(overrides)
-
-    const next: User = { ...current, ...patch }
-    this.setCurrentUser(next)
-    return delay(next, 500)
+    const res = await call<UserResponse>('/users/me', {
+      method: 'PATCH',
+      body: patch,
+    })
+    writeCachedUser(res.data.user)
+    return res.data.user
   },
 
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    await call('/auth/password', {
+      method: 'PATCH',
+      body: { currentPassword, newPassword },
+    })
+  },
+
+  /** Still a mock - a real reset needs an email provider (added later). */
   async requestPasswordReset(email: string): Promise<void> {
-    await delay(undefined, 700)
+    await new Promise((resolve) => setTimeout(resolve, 700))
     void email
   },
 
   logout(): void {
-    this.setCurrentUser(null)
+    tokenStore.clear()
+    writeCachedUser(null)
   },
 }
