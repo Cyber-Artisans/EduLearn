@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { FiLock } from 'react-icons/fi'
+import { PasswordInput } from '../common/PasswordInput'
 import { authService } from '../../services/authService'
 
 interface FormErrors {
@@ -70,15 +71,12 @@ export function PasswordForm() {
           <label htmlFor="pw-current" className="label">
             <span className="label-text font-medium">Current password</span>
           </label>
-          <input
+          <PasswordInput
             id="pw-current"
-            type="password"
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
             autoComplete="current-password"
-            className={`input input-bordered w-full ${
-              errors.current ? 'input-error' : ''
-            }`}
+            className={errors.current ? 'input-error' : ''}
           />
           {errors.current && (
             <label className="label">
@@ -94,15 +92,12 @@ export function PasswordForm() {
             <label htmlFor="pw-next" className="label">
               <span className="label-text font-medium">New password</span>
             </label>
-            <input
+            <PasswordInput
               id="pw-next"
-              type="password"
               value={next}
               onChange={(e) => setNext(e.target.value)}
               autoComplete="new-password"
-              className={`input input-bordered w-full ${
-                errors.next ? 'input-error' : ''
-              }`}
+              className={errors.next ? 'input-error' : ''}
             />
             {errors.next && (
               <label className="label">
@@ -117,15 +112,12 @@ export function PasswordForm() {
             <label htmlFor="pw-confirm" className="label">
               <span className="label-text font-medium">Confirm new password</span>
             </label>
-            <input
+            <PasswordInput
               id="pw-confirm"
-              type="password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"
-              className={`input input-bordered w-full ${
-                errors.confirm ? 'input-error' : ''
-              }`}
+              className={errors.confirm ? 'input-error' : ''}
             />
             {errors.confirm && (
               <label className="label">
