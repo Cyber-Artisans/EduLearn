@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FiPlayCircle, FiFileText, FiHelpCircle, FiLock, FiX } from 'react-icons/fi'
 import type { Lesson, Module } from '../../types/lesson'
 import { VideoPlayer } from '../lesson/VideoPlayer'
@@ -157,14 +158,18 @@ export function CurriculumAccordion({
         All lessons include downloadable resources and source code.
       </p>
 
-      {previewLesson && (
+      {/* Portal to <body>: the modal must not live inside .card-edulearn or
+          any transformed/transitioned ancestor — that repaints the fixed
+          modal + embedded video and flickers when the cursor leaves. */}
+      {previewLesson &&
+        createPortal(
         <div
-          className="modal modal-open"
+          className="modal modal-open [transition:none]!"
           role="dialog"
           aria-modal="true"
           aria-label={`Free preview: ${previewLesson.title}`}
         >
-          <div className="modal-box max-w-3xl">
+          <div className="modal-box max-w-3xl [animation:none]! [transform:none]! [scale:1]! [translate:none]! [transition:none]!">
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <span className="badge badge-primary badge-outline badge-sm">
@@ -193,11 +198,12 @@ export function CurriculumAccordion({
             />
           </div>
           <div
-            className="modal-backdrop bg-black/40"
+            className="modal-backdrop bg-black/40 [transition:none]!"
             onClick={() => setPreviewLesson(null)}
           />
-        </div>
-      )}
+        </div>,
+        document.body,
+        )}
     </section>
   )
 }

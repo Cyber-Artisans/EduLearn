@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { FiPlay } from 'react-icons/fi'
 import { videoEmbedUrl, youTubeVideoId } from '../../utils/videoUrl'
 
@@ -8,7 +8,7 @@ interface VideoPlayerProps {
   title: string
 }
 
-export function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
+export const VideoPlayer = memo(function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
   // Which embed the learner has pressed play on; keyed by src so switching
   // lessons returns to the thumbnail facade instead of auto-loading.
   const [playingSrc, setPlayingSrc] = useState<string | null>(null)
@@ -41,12 +41,12 @@ export function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
   if (embedUrl) {
     if (playingSrc === src) {
       return (
-        <div className="relative isolate aspect-video w-full overflow-hidden rounded-2xl bg-black [transform:translateZ(0)]">
+        <div className="relative aspect-video w-full bg-black rounded-2xl">
           <iframe
             key={embedUrl}
             src={embedUrl}
             title={title}
-            className="block h-full w-full"
+            className="block h-full w-full rounded-2xl border-0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
@@ -69,7 +69,7 @@ export function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
         type="button"
         onClick={() => setPlayingSrc(src)}
         aria-label={`Play video: ${title}`}
-        className="group relative isolate block aspect-video w-full cursor-pointer select-none overflow-hidden rounded-2xl bg-neutral text-left [backface-visibility:hidden] [transform:translateZ(0)] focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
+        className="relative block aspect-video w-full cursor-pointer select-none overflow-hidden rounded-2xl bg-neutral text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
       >
         {thumbnail ? (
           <img
@@ -101,7 +101,7 @@ export function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-content shadow-lg shadow-black/40 transition-transform duration-200 ease-out will-change-transform motion-safe:group-hover:scale-105 sm:h-20 sm:w-20">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-content shadow-lg shadow-black/40 sm:h-20 sm:w-20">
             <FiPlay className="ml-1 h-8 w-8 fill-current sm:h-10 sm:w-10" />
           </span>
         </span>
@@ -131,4 +131,4 @@ export function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
       </video>
     </div>
   )
-}
+})

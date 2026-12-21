@@ -221,13 +221,15 @@
 
   /* Card base */
   .card-edulearn {
-    @apply rounded-2xl border border-base-300 bg-base-100 p-6 transition-all duration-200;
+    @apply rounded-2xl border border-base-300 bg-base-100 p-6 transition-shadow duration-200;
     box-shadow: var(--shadow-card);
   }
 
+  /* No hover transform: a transformed ancestor breaks position:fixed
+     descendants (the preview modal) and repaints embedded video/iframes,
+     causing flicker when the cursor leaves. Shadow-only hover. */
   .card-edulearn:hover {
     box-shadow: var(--shadow-card-hover);
-    transform: translateY(-2px);
   }
 
   /* Gradient text for hero headings */
