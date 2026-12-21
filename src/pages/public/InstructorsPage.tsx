@@ -100,6 +100,13 @@ export default function InstructorsPage() {
           </p>
         </header>
 
+        {q && status !== 'loading' && (
+          <p className="mb-4 text-sm text-base-content/60" aria-live="polite">
+            {filtered.length}{' '}
+            {filtered.length === 1 ? 'instructor' : 'instructors'} found
+          </p>
+        )}
+
         <div className="mb-10 max-w-md">
           <label className="relative block">
             <span className="sr-only">Search instructors</span>

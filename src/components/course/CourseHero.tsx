@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { FiUsers, FiClock, FiBarChart2, FiCalendar, FiGlobe } from 'react-icons/fi'
 import { Container } from '../common/Container'
 import { Breadcrumbs } from '../common/Breadcrumbs'
@@ -66,9 +67,12 @@ export function CourseHero({ course, ratingOverride }: CourseHeroProps) {
 
             <p className="text-sm text-neutral-content/80">
               Created by{' '}
-              <span className="font-semibold text-neutral-content">
+              <Link
+                to={`/instructors/${course.instructorId}`}
+                className="font-semibold text-neutral-content underline-offset-2 hover:underline"
+              >
                 {course.instructorName}
-              </span>
+              </Link>
             </p>
           </div>
         </div>

@@ -1,5 +1,7 @@
-import { FiPlayCircle, FiFileText, FiHelpCircle, FiLock } from 'react-icons/fi'
-import type { Module } from '../../types/lesson'
+import { useEffect, useState } from 'react'
+import { FiPlayCircle, FiFileText, FiHelpCircle, FiLock, FiX } from 'react-icons/fi'
+import type { Lesson, Module } from '../../types/lesson'
+import { VideoPlayer } from '../lesson/VideoPlayer'
 import {
   formatLessonDuration,
   formatTotalDuration,
@@ -15,11 +17,21 @@ export function CurriculumAccordion({
   modules,
   isLoading = false,
 }: CurriculumAccordionProps) {
+  const [previewLesson, setPreviewLesson] = useState<Lesson | null>(null)
   const totalLessons = modules.reduce((n, m) => n + m.lessons.length, 0)
   const totalMinutes = modules.reduce(
     (n, m) => n + m.lessons.reduce((s, l) => s + l.durationMinutes, 0),
     0,
   )
+
+  useEffect(() => {
+    if (!previewLesson) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewLesson(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [previewLesson])
 
   return (
     <section className="card-edulearn">
@@ -76,31 +88,51 @@ export function CurriculumAccordion({
               </div>
               <div className="collapse-content">
                 <ul className="space-y-1 pt-2">
-                  {module.lessons.map((lesson) => (
-                    <li
-                      key={lesson.id}
-                      className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-base-200"
-                    >
-                      {lesson.isPreview ? (
-                        <FiPlayCircle className="h-4 w-4 text-primary shrink-0" />
-                      ) : (
-                        <FiLock className="h-4 w-4 text-base-content/40 shrink-0" />
-                      )}
-                      <span className="flex-1 text-sm">{lesson.title}</span>
-                      {lesson.isPreview ? (
-                        <span className="badge badge-primary badge-outline badge-sm shrink-0">
-                          Free preview
+                  {module.lessons.map((lesson) => {
+                    const row = (
+                      <>
+                        {lesson.isPreview ? (
+                          <FiPlayCircle className="h-4 w-4 text-primary shrink-0" />
+                        ) : (
+                          <FiLock className="h-4 w-4 text-base-content/40 shrink-0" />
+                        )}
+                        <span className="flex-1 text-left text-sm">{lesson.title}</span>
+                        {lesson.isPreview ? (
+                          <span className="badge badge-primary badge-outline badge-sm shrink-0">
+                            Free preview
+                          </span>
+                        ) : isPreviewDuration(lesson.durationMinutes) ? (
+                          <span className="badge badge-ghost badge-sm shrink-0">
+                            Preview
+                          </span>
+                        ) : null}
+                        <span className="text-xs text-base-content/60 whitespace-nowrap">
+                          {formatLessonDuration(lesson.durationMinutes)}
                         </span>
-                      ) : isPreviewDuration(lesson.durationMinutes) ? (
-                        <span className="badge badge-ghost badge-sm shrink-0">
-                          Preview
-                        </span>
-                      ) : null}
-                      <span className="text-xs text-base-content/60 whitespace-nowrap">
-                        {formatLessonDuration(lesson.durationMinutes)}
-                      </span>
-                    </li>
-                  ))}
+                      </>
+                    )
+                    return (
+                      <li key={lesson.id}>
+                        {lesson.isPreview ? (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewLesson(lesson)}
+                            aria-label={`Play free preview: ${lesson.title}`}
+                            className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-base-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                          >
+                            {row}
+                          </button>
+                        ) : (
+                          <div
+                            className="flex items-center gap-3 rounded-lg px-2 py-2"
+                            aria-label={`${lesson.title} (enroll to watch)`}
+                          >
+                            {row}
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
                   {module.quizId && (
                     <li className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-base-200">
                       <FiHelpCircle className="h-4 w-4 text-accent shrink-0" />
@@ -123,6 +155,48 @@ export function CurriculumAccordion({
         <FiFileText className="h-3.5 w-3.5" />
         All lessons include downloadable resources and source code.
       </p>
+
+      {previewLesson && (
+        <div
+          className="modal modal-open"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Free preview: ${previewLesson.title}`}
+        >
+          <div className="modal-box max-w-3xl">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <span className="badge badge-primary badge-outline badge-sm">
+                  Free preview
+                </span>
+                <h3 className="mt-2 text-lg font-bold">{previewLesson.title}</h3>
+                {previewLesson.description && (
+                  <p className="mt-1 text-sm text-base-content/60">
+                    {previewLesson.description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm btn-circle shrink-0"
+                onClick={() => setPreviewLesson(null)}
+                aria-label="Close preview"
+                autoFocus
+              >
+                <FiX className="h-5 w-5" />
+              </button>
+            </div>
+            <VideoPlayer
+              src={previewLesson.videoUrl}
+              title={previewLesson.title}
+            />
+          </div>
+          <div
+            className="modal-backdrop bg-black/40"
+            onClick={() => setPreviewLesson(null)}
+          />
+        </div>
+      )}
     </section>
   )
 }
