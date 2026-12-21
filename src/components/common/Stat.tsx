@@ -46,7 +46,9 @@ export function Stat({ value, suffix = '', label, duration = 1500 }: StatProps) 
         {count.toLocaleString()}
         {suffix}
       </p>
-      <p className="mt-2 text-sm text-base-content/70">{label}</p>
+      {/* Stat only renders on the dark neutral band, so the label must use
+          neutral-content (base-content is dark-on-dark there). */}
+      <p className="mt-2 text-sm font-medium text-neutral-content/80">{label}</p>
     </div>
   )
 }
