@@ -2,6 +2,10 @@ import { FiDownload, FiFileText } from 'react-icons/fi'
 import { VideoPlayer } from './VideoPlayer'
 import type { Lesson } from '../../types/lesson'
 import type { Course } from '../../types/course'
+import {
+    formatLessonDuration,
+    isPreviewDuration,
+} from '../../utils/duration'
 
 interface LessonContentProps {
     lesson: Lesson
@@ -21,8 +25,17 @@ export function LessonContent({ lesson, course }: LessonContentProps) {
                 <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
                     {lesson.title}
                 </h1>
-                <p className="mt-1 text-sm text-base-content/60">
-                    {lesson.durationMinutes} min · {course.title}
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-base-content/60">
+                    <span>
+                        {formatLessonDuration(lesson.durationMinutes)} ·{' '}
+                        {course.title}
+                    </span>
+                    {(lesson.isPreview ||
+                        isPreviewDuration(lesson.durationMinutes)) && (
+                        <span className="badge badge-ghost badge-sm">
+                            Preview
+                        </span>
+                    )}
                 </p>
             </div>
 

@@ -7,6 +7,7 @@ import { useCourseModules } from '../../hooks/useCourseModules'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import type { Lesson, Module } from '../../types/lesson'
 import type { Course } from '../../types/course'
+import { formatTotalDuration } from '../../utils/duration'
 
 /** Edits are sent to the server this long after the instructor stops typing. */
 const SAVE_DELAY_MS = 500
@@ -306,7 +307,7 @@ function CourseBuilderRunner({
           </h1>
           <p className="mt-2 text-base-content/60">
             {modules.length} modules · {totalLessons} lessons ·{' '}
-            {Math.round((totalMinutes / 60) * 10) / 10}h total
+            {formatTotalDuration(totalMinutes)} total
           </p>
         </div>
 

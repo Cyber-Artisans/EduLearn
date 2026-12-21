@@ -3,6 +3,7 @@ import { FiUsers, FiClock, FiBarChart2, FiHeart } from 'react-icons/fi'
 import { Rating } from '../common/Rating'
 import { useWishlist } from '../../hooks/useWishlist'
 import type { Course } from '../../types/course'
+import { formatCourseDurationShort } from '../../utils/duration'
 
 interface CourseCardProps {
   course: Course
@@ -58,8 +59,8 @@ export function CourseCard({ course }: CourseCardProps) {
       </div>
 
       <div className="flex flex-1 flex-col p-5 gap-3">
-        <div className="flex items-center gap-3 text-xs text-base-content/60">
-          <span className="badge badge-ghost badge-sm">{course.level}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/60">
+          <span className="badge badge-ghost badge-sm shrink-0 whitespace-nowrap">{course.level}</span>
           <Rating value={course.rating} size="sm" showValue />
         </div>
 
@@ -73,22 +74,23 @@ export function CourseCard({ course }: CourseCardProps) {
           {course.description}
         </p>
 
-        <p className="text-sm text-base-content/70 mt-auto">
+        <p className="mt-auto min-w-0 truncate text-sm text-base-content/70">
           By <span className="font-semibold">{course.instructorName}</span>
         </p>
 
-        <div className="flex items-center gap-4 text-xs text-base-content/60">
-          <span className="flex items-center gap-1">
-            <FiUsers className="h-3.5 w-3.5" />
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/60">
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+            <FiUsers className="h-3.5 w-3.5 shrink-0" />
             {course.students.toLocaleString()}
           </span>
-          <span className="flex items-center gap-1">
-            <FiClock className="h-3.5 w-3.5" />
-            {course.durationHours}h
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+            <FiClock className="h-3.5 w-3.5 shrink-0" />
+            {formatCourseDurationShort(course.durationHours)}
           </span>
-          <span className="flex items-center gap-1">
-            <FiBarChart2 className="h-3.5 w-3.5" />
-            {course.lessonCount} lessons
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+            <FiBarChart2 className="h-3.5 w-3.5 shrink-0" />
+            {course.lessonCount}{' '}
+            {course.lessonCount === 1 ? 'lesson' : 'lessons'}
           </span>
         </div>
 

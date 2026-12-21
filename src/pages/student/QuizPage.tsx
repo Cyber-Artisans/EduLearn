@@ -10,11 +10,14 @@ import { QuizNavigation } from '../../components/quiz/QuizNavigation'
 import { QuizResult } from '../../components/quiz/QuizResult'
 import { useQuiz } from '../../hooks/useQuiz'
 import { useQuizPrompt } from '../../hooks/useQuizPrompt'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import type { QuizPrompt, QuizSubmission } from '../../types/quiz'
 
 export default function QuizPage() {
   const { courseId, quizId } = useParams<{ courseId: string; quizId: string }>()
   const { quiz, isLoading, error } = useQuizPrompt(quizId)
+
+  useDocumentTitle(quiz ? `Quiz: ${quiz.title}` : 'Quiz')
 
   if (isLoading) {
     return (

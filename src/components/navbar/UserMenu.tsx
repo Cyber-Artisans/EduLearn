@@ -8,6 +8,7 @@ import {
   FiGrid,
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
+import { Avatar } from '../common/Avatar'
 import type { User } from '../../types/user'
 
 interface UserMenuProps {
@@ -25,18 +26,21 @@ export function UserMenu({ user }: UserMenuProps) {
         className="btn btn-ghost btn-circle avatar"
         aria-label="Open user menu"
       >
-        <div className="w-9 rounded-full ring-2 ring-primary/30">
-          <img src={user.avatar} alt="" />
-        </div>
+        <Avatar
+          name={user.name}
+          src={user.avatar}
+          className="h-9 w-9 rounded-full ring-2 ring-primary/30"
+          textClassName="text-xs"
+        />
       </button>
 
       <ul
         tabIndex={0}
-        className="dropdown-content menu z-50 mt-3 w-56 rounded-box bg-base-100 p-2 shadow-lg border border-base-300"
+        className="dropdown-content menu z-50 mt-3 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-box bg-base-100 p-2 shadow-lg border border-base-300"
       >
         <li className="menu-title">
           <div className="flex flex-col">
-            <span className="text-sm font-semibold">{user.name}</span>
+            <span className="truncate text-sm font-semibold">{user.name}</span>
             <span className="text-xs text-base-content/60 truncate">
               {user.email}
             </span>
@@ -74,7 +78,10 @@ export function UserMenu({ user }: UserMenuProps) {
             </Link>
           </li>
         )}
-        <li className="mt-1 border-t border-base-300 pt-1">
+        <li aria-hidden="true" className="pointer-events-none px-3 py-1">
+          <div className="border-t border-base-300" />
+        </li>
+        <li>
           <button type="button" onClick={logout} className="text-error">
             <FiLogOut /> Logout
           </button>

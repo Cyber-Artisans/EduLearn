@@ -3,6 +3,7 @@ import { FiEdit2, FiTrash2, FiCheck, FiX, FiMenu } from 'react-icons/fi'
 import { LessonVideoUpload } from './LessonVideoUpload'
 import type { Course } from '../../types/course'
 import type { Lesson } from '../../types/lesson'
+import { formatLessonDuration } from '../../utils/duration'
 
 interface BuilderLessonRowProps {
   courseId: string
@@ -47,7 +48,7 @@ export function BuilderLessonRow({
     if (!title.trim()) return
     onUpdate({
       title: title.trim(),
-      durationMinutes: Math.max(1, Number(duration) || 1),
+      durationMinutes: Math.max(0.01, Number(duration) || 1),
       isPreview,
     })
     setEditing(false)
@@ -103,7 +104,8 @@ export function BuilderLessonRow({
             <div className="flex items-center gap-2">
               <input
                 type="number"
-                min={1}
+                min={0.01}
+                step="any"
                 value={duration}
                 onChange={(e) => setDuration(Number(e.target.value))}
                 className="input input-bordered input-sm w-20"
@@ -125,7 +127,7 @@ export function BuilderLessonRow({
           <div className="flex-1 min-w-0">
             <p className="font-medium text-sm truncate">{lesson.title}</p>
             <p className="text-xs text-base-content/50">
-              {lesson.durationMinutes} min
+              {formatLessonDuration(lesson.durationMinutes)}
               {lesson.isPreview && ' · Free preview'}
             </p>
           </div>

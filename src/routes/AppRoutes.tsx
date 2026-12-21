@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation, matchPath } from 'react-router-dom'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { PublicLayout } from '../layouts/PublicLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { DashboardLayout } from '../layouts/DashboardLayout'
@@ -32,9 +33,55 @@ import CreateCoursePage from '../pages/instructor/CreateCoursePage'
 import EditCoursePage from '../pages/instructor/EditCoursePage'
 import CertificateDetailPage from '../pages/student/CertificateDetailPage'
 import CategoriesPage from '../pages/public/CategoriesPage'
+import { TermsPage, PrivacyPage } from '../pages/public/LegalPages'
+
+
+/**
+ * Tab title per route. The course detail, learn, and quiz pages set their own
+ * title from the loaded course/quiz, so they are deliberately absent here;
+ * their hook restores the default on unmount and this component then applies
+ * the next route's title.
+ */
+const ROUTE_TITLES: Array<{ path: string; title: string | null }> = [
+    { path: '/', title: null },
+    { path: '/courses', title: 'Explore Courses' },
+    { path: '/categories', title: 'Browse Categories' },
+    { path: '/about', title: 'About' },
+    { path: '/contact', title: 'Contact' },
+    { path: '/terms', title: 'Terms of use' },
+    { path: '/privacy', title: 'Privacy' },
+    { path: '/verify/:code', title: 'Verify certificate' },
+    { path: '/login', title: 'Log in' },
+    { path: '/register', title: 'Create account' },
+    { path: '/forgot-password', title: 'Forgot password' },
+    { path: '/dashboard', title: 'Dashboard' },
+    { path: '/my-courses', title: 'My Courses' },
+    { path: '/wishlist', title: 'My Wishlist' },
+    { path: '/certificates', title: 'My Certificates' },
+    { path: '/certificates/:id', title: 'Certificate' },
+    { path: '/profile', title: 'Profile' },
+    { path: '/instructor/dashboard', title: 'Instructor Dashboard' },
+    { path: '/instructor/courses', title: 'My Courses' },
+    { path: '/instructor/courses/create', title: 'Create a new course' },
+    { path: '/instructor/courses/:id/edit', title: 'Edit course' },
+    { path: '/instructor/courses/:id/builder', title: 'Course builder' },
+]
+
+const SELF_TITLED = ['/courses/:id', '/learn/:courseId', '/learn/:courseId/quiz/:quizId']
+
+function RouteTitles() {
+    const { pathname } = useLocation()
+    const selfTitled = SELF_TITLED.some((path) => matchPath(path, pathname))
+    const matched = ROUTE_TITLES.find(({ path }) => matchPath(path, pathname))
+    // Unknown paths render the 404 page; self-titled pages manage their own.
+    useDocumentTitle(selfTitled ? false : matched ? matched.title : 'Page not found')
+    return null
+}
 
 export function AppRoutes() {
     return (
+        <>
+        <RouteTitles />
         <Routes>
             {/* Public */}
             <Route element={<PublicLayout />}>
@@ -44,6 +91,8 @@ export function AppRoutes() {
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/verify/:code" element={<VerifyCertificatePage />} />
                 <Route path="*" element={<NotFoundPage />} />
             </Route>
@@ -101,5 +150,6 @@ export function AppRoutes() {
                 <Route path="/learn/:courseId/quiz/:quizId" element={<QuizPage />} />
             </Route>
         </Routes>
+        </>
     )
 }

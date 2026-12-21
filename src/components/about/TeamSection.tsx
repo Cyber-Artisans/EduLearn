@@ -1,6 +1,7 @@
 import { Container } from '../common/Container'
 import { SectionHeading } from '../common/SectionHeading'
 import { useContent } from '../../hooks/useContent'
+import { Avatar } from '../common/Avatar'
 
 export function TeamSection() {
   const { content, isLoading, error } = useContent()
@@ -24,10 +25,11 @@ export function TeamSection() {
               ))
             : team.map((member) => (
                 <div key={member.id} className="card-edulearn text-center">
-                  <img
+                  <Avatar
+                    name={member.name}
                     src={member.avatar}
-                    alt={member.name}
-                    className="mx-auto h-24 w-24 rounded-full object-cover ring-4 ring-primary/20"
+                    className="mx-auto h-24 w-24 rounded-full ring-4 ring-primary/20"
+                    textClassName="text-3xl"
                   />
                   <h3 className="mt-4 text-lg font-bold">{member.name}</h3>
                   <p className="text-sm text-primary font-medium mt-0.5">

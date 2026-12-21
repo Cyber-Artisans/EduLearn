@@ -39,13 +39,13 @@ export function DashboardLayout() {
               <NavLink
                 key={to}
                 to={to}
-                end={to === '/dashboard'}
+                end
                 className={({ isActive }) =>
                   [
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-primary text-primary-content'
-                      : 'text-base-content/70 hover:bg-base-200 hover:text-base-content',
+                      : 'text-base-content/80 hover:bg-base-200 hover:text-base-content',
                   ].join(' ')
                 }
               >
@@ -56,20 +56,20 @@ export function DashboardLayout() {
 
             {isInstructor && (
               <>
-                <div className="pt-4 pb-1 px-3 text-xs font-bold uppercase tracking-wider text-base-content/50">
+                <div className="pt-4 pb-1 px-3 text-xs font-bold uppercase tracking-wider text-base-content/70">
                   Instructor
                 </div>
                 {instructorNav.map(({ to, label, Icon }) => (
                   <NavLink
                     key={to}
                     to={to}
-                    end={to === '/instructor/dashboard'}
+                    end
                     className={({ isActive }) =>
                       [
                         'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                         isActive
                           ? 'bg-secondary text-secondary-content'
-                          : 'text-base-content/70 hover:bg-base-200 hover:text-base-content',
+                          : 'text-base-content/80 hover:bg-base-200 hover:text-base-content',
                       ].join(' ')
                     }
                   >

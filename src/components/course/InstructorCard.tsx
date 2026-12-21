@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { FiUsers, FiVideo, FiStar } from 'react-icons/fi'
+import { Avatar } from '../common/Avatar'
 import type { Instructor } from '../../types/instructor'
 
 interface InstructorCardProps {
@@ -6,15 +8,19 @@ interface InstructorCardProps {
 }
 
 export function InstructorCard({ instructor }: InstructorCardProps) {
+  const [bioExpanded, setBioExpanded] = useState(false)
+  const bioIsLong = instructor.bio.length > 240
+
   return (
     <section className="card-edulearn">
       <h2 className="text-2xl font-bold mb-5">Your instructor</h2>
 
       <div className="flex flex-col sm:flex-row gap-5">
-        <img
+        <Avatar
+          name={instructor.name}
           src={instructor.avatar}
-          alt={instructor.name}
-          className="h-24 w-24 rounded-2xl object-cover shrink-0"
+          className="h-24 w-24 rounded-2xl"
+          textClassName="text-3xl"
         />
 
         <div className="flex-1 min-w-0 space-y-2">
@@ -36,7 +42,27 @@ export function InstructorCard({ instructor }: InstructorCardProps) {
             </span>
           </div>
 
-          <p className="text-sm text-base-content/70 pt-2">{instructor.bio}</p>
+          {instructor.bio && (
+            <>
+              <p
+                className={`text-sm text-base-content/70 pt-2 ${
+                  bioIsLong && !bioExpanded ? 'line-clamp-3' : ''
+                }`}
+              >
+                {instructor.bio}
+              </p>
+              {bioIsLong && (
+                <button
+                  type="button"
+                  className="link link-primary text-sm font-medium"
+                  aria-expanded={bioExpanded}
+                  onClick={() => setBioExpanded((v) => !v)}
+                >
+                  {bioExpanded ? 'Show less' : 'Show more'}
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FiAlertCircle } from 'react-icons/fi'
 import { Container } from '../../components/common/Container'
@@ -13,12 +14,31 @@ import { useCatalog } from '../../hooks/useCatalog'
 import { useCourse } from '../../hooks/useCourse'
 import { useCourseModules } from '../../hooks/useCourseModules'
 import type { Instructor } from '../../types/instructor'
+import type { ReviewSummary } from '../../types/review'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { formatCourseDuration } from '../../utils/duration'
 
 export default function CourseDetailsPage() {
   const { id } = useParams<{ id: string }>()
   const { getInstructor } = useCatalog()
   const { course, isLoading } = useCourse(id)
-  const { modules } = useCourseModules(course?.id)
+  const { modules, isLoading: modulesLoading } = useCourseModules(course?.id)
+  // Fresh review aggregate for the hero header, keyed by course so a stale
+  // summary never leaks onto the next course page.
+  const [reviewSummary, setReviewSummary] = useState<{
+    courseId: string
+    summary: ReviewSummary
+  } | null>(null)
+  const handleSummaryChange = useCallback(
+    (summary: ReviewSummary) => {
+      if (course) setReviewSummary({ courseId: course.id, summary })
+    },
+    [course],
+  )
+
+  useDocumentTitle(
+    course ? course.title : isLoading ? 'Course' : 'Course not found',
+  )
 
   if (isLoading) {
     return (
@@ -51,7 +71,7 @@ export default function CourseDetailsPage() {
   const instructor: Instructor = getInstructor(course.instructorId) ?? {
     id: course.instructorId,
     name: course.instructorName,
-    avatar: `https://i.pravatar.cc/200?u=${course.instructorId}`,
+    avatar: '',
     headline: 'Instructor',
     bio: '',
     courseCount: 0,
@@ -69,7 +89,7 @@ export default function CourseDetailsPage() {
           'Write clean, production-ready code',
           'Debug and troubleshoot common issues',
           'Apply best practices from industry professionals',
-          `Complete a portfolio-ready final project in ${course.durationHours} hours`,
+          `Complete a portfolio-ready final project in ${formatCourseDuration(course.durationHours)}`,
         ]
 
   const requirements =
@@ -84,16 +104,24 @@ export default function CourseDetailsPage() {
 
   return (
     <>
-      <CourseHero course={course} />
+      <CourseHero
+        course={course}
+        ratingOverride={
+          reviewSummary?.courseId === course.id ? reviewSummary.summary : null
+        }
+      />
 
       <Container className="py-10 md:py-14">
         <div className="grid lg:grid-cols-[1fr_360px] gap-10">
           <div className="space-y-6 min-w-0">
             <WhatYouLearn outcomes={outcomes} />
-            <CurriculumAccordion modules={modules} />
+            <CurriculumAccordion modules={modules} isLoading={modulesLoading} />
             <Requirements requirements={requirements} />
             <InstructorCard instructor={instructor} />
-            <ReviewsSection courseId={course.id} />
+            <ReviewsSection
+              courseId={course.id}
+              onSummaryChange={handleSummaryChange}
+            />
           </div>
 
           <div className="sticky top-24">

@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom'
-import {
-  FaXTwitter,
-  FaLinkedinIn,
-  FaYoutube,
-  FaGithub,
-} from 'react-icons/fa6'
+import { FaGithub } from 'react-icons/fa6'
 import { Logo } from '../common/Logo'
 import { Container } from '../common/Container'
 import { NewsletterForm } from './NewsletterForm'
 
-const footerColumns = [
+interface FooterLink {
+  label: string
+  to: string
+  external?: boolean
+}
+
+const footerColumns: Array<{ heading: string; links: FooterLink[] }> = [
   {
     heading: 'Learn',
     links: [
@@ -24,26 +25,29 @@ const footerColumns = [
     links: [
       { label: 'About', to: '/about' },
       { label: 'Contact', to: '/contact' },
-      { label: 'Careers', to: '/about' },
-      { label: 'Blog', to: '/about' },
+      {
+        label: 'GitHub',
+        to: 'https://github.com/Cyber-Artisans',
+        external: true,
+      },
     ],
   },
   {
     heading: 'Support',
     links: [
-      { label: 'Help Center', to: '/contact' },
-      { label: 'Terms', to: '/about' },
-      { label: 'Privacy', to: '/about' },
-      { label: 'Accessibility', to: '/about' },
+      { label: 'Help', to: '/contact' },
+      { label: 'Terms', to: '/terms' },
+      { label: 'Privacy', to: '/privacy' },
     ],
   },
 ]
 
 const socials = [
-  { label: 'X (Twitter)', href: 'https://x.com', Icon: FaXTwitter },
-  { label: 'LinkedIn', href: 'https://linkedin.com', Icon: FaLinkedinIn },
-  { label: 'YouTube', href: 'https://youtube.com', Icon: FaYoutube },
-  { label: 'GitHub', href: 'https://github.com', Icon: FaGithub },
+  {
+    label: 'GitHub',
+    href: 'https://github.com/Cyber-Artisans',
+    Icon: FaGithub,
+  },
 ]
 
 export function Footer() {
@@ -68,12 +72,23 @@ export function Footer() {
               <ul className="space-y-2">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    <Link
-                      to={link.to}
-                      className="text-sm text-base-content/70 hover:text-primary transition-colors"
-                    >
-                      {link.label}
-                    </Link>
+                    {link.external ? (
+                      <a
+                        href={link.to}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sm text-base-content/70 hover:text-primary transition-colors"
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link
+                        to={link.to}
+                        className="text-sm text-base-content/70 hover:text-primary transition-colors"
+                      >
+                        {link.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

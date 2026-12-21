@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Container } from '../common/Container'
 import { SectionHeading } from '../common/SectionHeading'
 import { Rating } from '../common/Rating'
+import { Avatar } from '../common/Avatar'
 import { reviewService } from '../../services/reviewService'
 import type { Testimonial } from '../../types/testimonial'
 
@@ -16,8 +17,19 @@ export function Testimonials() {
       .listFeatured(6)
       .then((reviews) => {
         if (cancelled) return
+        // Belt-and-braces dedupe (the API dedupes too): the same person
+        // posting the same words on several courses should appear once.
+        const seen = new Set<string>()
+        const unique = reviews.filter((r) => {
+          const key = `${r.userName.trim().toLowerCase()}|${(r.body || r.title)
+            .trim()
+            .toLowerCase()}`
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
         setTestimonials(
-          reviews.map((r) => ({
+          unique.map((r) => ({
             id: r.id,
             name: r.userName,
             role: `Student · ${r.courseTitle}`,
@@ -60,10 +72,10 @@ export function Testimonials() {
                     "{t.review}"
                   </blockquote>
                   <figcaption className="flex items-center gap-3 pt-2 border-t border-base-300">
-                    <img
+                    <Avatar
+                      name={t.name}
                       src={t.avatar}
-                      alt=""
-                      className="h-10 w-10 rounded-full object-cover"
+                      className="h-10 w-10 rounded-full"
                     />
                     <div>
                       <p className="font-bold text-sm">{t.name}</p>

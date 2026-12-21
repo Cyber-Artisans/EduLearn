@@ -1,5 +1,6 @@
 import { FiUserPlus } from 'react-icons/fi'
 import type { RecentEnrollment } from '../../hooks/useInstructorStats'
+import { Avatar } from '../common/Avatar'
 
 interface RecentEnrollmentsListProps {
   items: RecentEnrollment[]
@@ -41,10 +42,10 @@ export function RecentEnrollmentsList({ items }: RecentEnrollmentsListProps) {
             className="flex items-center gap-3 rounded-xl p-2 hover:bg-base-200 transition-colors"
           >
             <span className="relative">
-              <img
+              <Avatar
+                name={item.studentName}
                 src={item.studentAvatar}
-                alt=""
-                className="h-10 w-10 rounded-full object-cover"
+                className="h-10 w-10 rounded-full"
               />
               <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-success text-success-content ring-2 ring-base-100">
                 <FiUserPlus className="h-3 w-3" />

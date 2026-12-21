@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { FiCheckCircle, FiCircle, FiHelpCircle, FiLock } from 'react-icons/fi'
 import type { Module } from '../../types/lesson'
+import { formatLessonDuration } from '../../utils/duration'
 
 interface LessonSidebarModuleProps {
   module: Module
@@ -32,7 +33,7 @@ export function LessonSidebarModule({
         aria-expanded={isOpen}
       >
         <span className="flex-1 min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-base-content/50">
+          <p className="text-xs font-bold uppercase tracking-wider text-base-content/70">
             Module {module.order}
           </p>
           <p className="font-semibold text-sm truncate">{module.title}</p>
@@ -73,11 +74,15 @@ export function LessonSidebarModule({
                     <FiCircle className="mt-0.5 h-4 w-4 shrink-0 text-base-content/30" />
                   )}
                   <span className="flex-1 min-w-0">
-                    <span className="block truncate font-medium">
+                    <span
+                      className={`block truncate ${
+                        isCurrent ? 'font-bold' : 'font-medium'
+                      }`}
+                    >
                       {lesson.title}
                     </span>
-                    <span className="block text-xs text-base-content/50">
-                      {lesson.durationMinutes} min
+                    <span className="block text-xs text-base-content/70">
+                      {formatLessonDuration(lesson.durationMinutes)}
                     </span>
                   </span>
                 </button>

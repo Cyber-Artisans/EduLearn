@@ -16,6 +16,7 @@ import { useCourseLessons } from '../../hooks/useCourseLessons'
 import { useEnrollment } from '../../hooks/useEnrollment'
 import { useCourse } from '../../hooks/useCourse'
 import { useCourseModules } from '../../hooks/useCourseModules'
+import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 
 export default function LearnPage() {
   const { courseId } = useParams<{ courseId: string }>()
@@ -40,6 +41,14 @@ export default function LearnPage() {
 
   const { markLessonComplete, markLessonIncomplete, setLastLesson, isEnrolled } =
     useEnrollment()
+
+  useDocumentTitle(
+    course
+      ? currentLesson
+        ? `${currentLesson.title} · ${course.title}`
+        : course.title
+      : 'Learn',
+  )
 
   // Persist last visited lesson whenever it changes.
   useEffect(() => {

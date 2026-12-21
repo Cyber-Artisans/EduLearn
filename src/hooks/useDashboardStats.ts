@@ -76,9 +76,16 @@ export function useDashboardStats(): DashboardStats {
   }, [enrollments, certificates, getCourse])
 }
 
+/**
+ * Completed-lesson time (derived from lesson durations, not tracked
+ * wall-clock time), formatted for sub-minute preview lessons too.
+ */
 export function formatLearningTime(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  const mins = minutes % 60
+  if (!Number.isFinite(minutes) || minutes <= 0) return '0m'
+  if (minutes < 1) return `${Math.max(1, Math.round(minutes * 60))}s`
+  const totalMinutes = Math.round(minutes)
+  if (totalMinutes < 60) return `${totalMinutes}m`
+  const hours = Math.floor(totalMinutes / 60)
+  const mins = totalMinutes % 60
   return mins === 0 ? `${hours}h` : `${hours}h ${mins}m`
 }

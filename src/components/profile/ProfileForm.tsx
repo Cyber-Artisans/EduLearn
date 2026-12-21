@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { FiSave } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import type { User } from '../../types/user'
+import { Avatar } from '../common/Avatar'
 
 interface ProfileFormProps {
   user: User
@@ -75,13 +76,11 @@ export function ProfileForm({ user }: ProfileFormProps) {
         )}
 
         <div className="flex flex-col sm:flex-row gap-5">
-          <img
-            src={avatar || user.avatar}
-            alt=""
-            onError={(e) => {
-              ;(e.currentTarget as HTMLImageElement).src = user.avatar
-            }}
-            className="h-20 w-20 rounded-full object-cover ring-2 ring-base-300"
+          <Avatar
+            name={name || user.name}
+            src={avatar}
+            className="h-20 w-20 rounded-full ring-2 ring-base-300"
+            textClassName="text-2xl"
           />
           <div className="flex-1">
             <label htmlFor="profile-avatar" className="label">
@@ -106,7 +105,7 @@ export function ProfileForm({ user }: ProfileFormProps) {
             ) : (
               <label className="label">
                 <span className="label-text-alt text-base-content/60">
-                  Paste a link to your profile picture
+                  Paste a link to your profile picture, or leave blank for initials
                 </span>
               </label>
             )}

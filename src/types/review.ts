@@ -2,6 +2,9 @@
 export interface Review {
   id: string
   courseId: string
+  /** Author's user id, when the API provides it (used to spot your own review). */
+  userId?: string
+  userEmail?: string
   userName: string
   userAvatar: string
   rating: number

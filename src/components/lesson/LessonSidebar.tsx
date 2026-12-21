@@ -27,19 +27,42 @@ export function LessonSidebar({
     return set
   })
 
+  // The module containing the current lesson is always open (derived from
+  // currentLessonId, not state), so the highlight follows navigation —
+  // including auto-advance — instead of lagging in a collapsed module.
+  // Explicitly closing it is remembered for that lesson only.
+  const currentModuleId =
+    modules.find((mod) => mod.lessons.some((l) => l.id === currentLessonId))
+      ?.id ?? null
+  const [dismissedLessonId, setDismissedLessonId] = useState<string | null>(
+    null,
+  )
+
+  function isModuleOpen(moduleId: string): boolean {
+    if (moduleId === currentModuleId) {
+      return dismissedLessonId !== currentLessonId
+    }
+    return openModules.has(moduleId)
+  }
+
   function toggleModule(id: string) {
-    setOpenModules((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+    if (isModuleOpen(id)) {
+      if (id === currentModuleId) setDismissedLessonId(currentLessonId)
+      setOpenModules((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
+    } else {
+      if (id === currentModuleId) setDismissedLessonId(null)
+      setOpenModules((prev) => new Set(prev).add(id))
+    }
   }
 
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-base-300 p-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-base-content/50 mb-2">
+        <p className="text-xs font-bold uppercase tracking-wider text-base-content/70 mb-2">
           Course progress
         </p>
         <div className="flex items-center gap-3">
@@ -60,7 +83,7 @@ export function LessonSidebar({
           <LessonSidebarModule
             key={mod.id}
             module={mod}
-            isOpen={openModules.has(mod.id)}
+            isOpen={isModuleOpen(mod.id)}
             onToggle={() => toggleModule(mod.id)}
             currentLessonId={currentLessonId}
             completedSet={completedSet}

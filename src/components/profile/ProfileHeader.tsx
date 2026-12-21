@@ -1,5 +1,6 @@
 import { FiCalendar, FiMail, FiShield } from 'react-icons/fi'
 import type { User } from '../../types/user'
+import { Avatar } from '../common/Avatar'
 
 interface ProfileHeaderProps {
   user: User
@@ -24,10 +25,11 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
 
   return (
     <section className="card-edulearn flex flex-col sm:flex-row items-center sm:items-start gap-6">
-      <img
+      <Avatar
+        name={user.name}
         src={user.avatar}
-        alt={user.name}
-        className="h-24 w-24 rounded-full object-cover ring-4 ring-primary/20"
+        className="h-24 w-24 rounded-full ring-4 ring-primary/20"
+        textClassName="text-3xl"
       />
 
       <div className="flex-1 min-w-0 text-center sm:text-left">

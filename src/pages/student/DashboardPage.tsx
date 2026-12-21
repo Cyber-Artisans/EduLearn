@@ -59,10 +59,10 @@ export default function DashboardPage() {
             />
             <DashboardCard
               icon={FiClock}
-              label="Learning Hours"
+              label="Course time completed"
               value={formatLearningTime(stats.totalLearningMinutes)}
               color="info"
-              hint="Time spent in lessons"
+              hint="Based on completed lessons"
             />
             <DashboardCard
               icon={FiAward}

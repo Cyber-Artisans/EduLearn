@@ -22,7 +22,7 @@ export function LearningStats() {
     },
     {
       icon: FiClock,
-      label: 'Learning time',
+      label: 'Course time completed',
       value: formatLearningTime(stats.totalLearningMinutes),
       color: 'text-info',
     },

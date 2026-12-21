@@ -13,6 +13,7 @@ import { BuilderLessonRow } from './BuilderLessonRow'
 import { QuizEditorModal } from './QuizEditorModal'
 import type { Course } from '../../types/course'
 import type { Lesson, Module } from '../../types/lesson'
+import { formatTotalDuration } from '../../utils/duration'
 
 /** A module only has a real (server) id once the curriculum has been saved. */
 const REAL_ID = /^[a-f\d]{24}$/i
@@ -130,7 +131,7 @@ export function BuilderModuleCard({
         )}
 
         <span className="text-xs text-base-content/60 hidden sm:inline">
-          {module.lessons.length} lessons · {totalMinutes} min
+          {module.lessons.length} lessons · {formatTotalDuration(totalMinutes)}
         </span>
 
         <div className="flex items-center gap-1 ml-2">
