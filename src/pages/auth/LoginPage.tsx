@@ -63,6 +63,11 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {params.get('reset') === 'success' && (
+          <div role="status" className="alert alert-success py-3 text-sm">
+            Password reset. Log in with your new password.
+          </div>
+        )}
         {errors.general && (
           <div role="alert" className="alert alert-error py-3 text-sm">
             {errors.general}

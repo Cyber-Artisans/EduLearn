@@ -129,10 +129,31 @@ export const authService = {
     currentPassword: string,
     newPassword: string,
   ): Promise<void> {
-    await call('/auth/password', {
+    const res = await call<{ data?: { token?: string } }>('/auth/password', {
       method: 'PATCH',
       body: { currentPassword, newPassword },
     })
+    // Changing the password invalidates older sessions; keep this one alive.
+    if (res.data?.token) tokenStore.set(res.data.token)
+  },
+
+  /** Always resolves with the server's generic message (no account leak). */
+  async forgotPassword(email: string): Promise<string> {
+    const res = await call<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: { email: email.trim() },
+      auth: false,
+    })
+    return res.message
+  },
+
+  async resetPassword(token: string, password: string): Promise<string> {
+    const res = await call<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: { token, password },
+      auth: false,
+    })
+    return res.message
   },
 
   logout(): void {

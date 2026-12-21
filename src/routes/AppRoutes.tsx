@@ -17,6 +17,7 @@ import VerifyCertificatePage from '../pages/public/VerifyCertificatePage'
 import LoginPage from '../pages/auth/LoginPage'
 import RegisterPage from '../pages/auth/RegisterPage'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage'
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage'
 
 import DashboardPage from '../pages/student/DashboardPage'
 import MyCoursesPage from '../pages/student/MyCoursesPage'
@@ -57,6 +58,7 @@ const ROUTE_TITLES: Array<{ path: string; title: string | null }> = [
     { path: '/login', title: 'Log in' },
     { path: '/register', title: 'Create account' },
     { path: '/forgot-password', title: 'Forgot password' },
+    { path: '/reset-password', title: 'Reset password' },
     { path: '/dashboard', title: 'Dashboard' },
     { path: '/my-courses', title: 'My Courses' },
     { path: '/wishlist', title: 'My Wishlist' },
@@ -114,6 +116,11 @@ export function AppRoutes() {
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 </Route>
+            </Route>
+
+            {/* Reset link from email: reachable whether logged in or not */}
+            <Route element={<AuthLayout />}>
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
 
             {/* Protected: student + instructor (any logged-in user) */}

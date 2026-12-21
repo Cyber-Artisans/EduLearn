@@ -258,7 +258,6 @@ Building EduLearn strengthened my understanding of modern full-stack development
 Possible future improvements include:
 
 * 💳 Real payments and checkout for paid courses
-* 📧 Real password-reset emails (the forgot-password page is currently a placeholder)
 * 🔔 Email notifications (enrollment, course updates, certificates)
 * 💬 Course discussion forums and Q&A
 * ⭐ Review moderation tools
