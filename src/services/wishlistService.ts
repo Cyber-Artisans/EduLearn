@@ -1,62 +1,139 @@
-const STORAGE_KEY = 'edulearn.wishlist'
+import type { Course } from '../types/course'
+import { apiRequest } from './apiClient'
 
-interface StoredWishlist {
-  [userId: string]: string[] // userId -> array of courseIds
-}
+const enc = encodeURIComponent
 
-function readAll(): StoredWishlist {
+/**
+ * Logged-in wishlists live on the server. Guests keep a local list under a
+ * guest key; it is merged into the account via /sync on login, then cleared.
+ */
+const GUEST_KEY = 'edulearn.wishlist.guest'
+/** Pre-API storage: { [userId]: courseIds }. Merged once on login, then dropped. */
+const LEGACY_KEY = 'edulearn.wishlist'
+
+function readIds(key: string): string[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw)
-    return parsed && typeof parsed === 'object' ? (parsed as StoredWishlist) : {}
+    const raw = localStorage.getItem(key)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string')
+      : []
   } catch {
-    return {}
+    return []
   }
 }
 
-function writeAll(data: StoredWishlist): void {
+function writeIds(key: string, ids: string[]): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    if (ids.length === 0) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(ids))
   } catch {
     // ignore
   }
 }
 
+export interface WishlistData {
+  courseIds: string[]
+  courses: Course[]
+}
+
 export const wishlistService = {
-  list(userId: string): string[] {
-    return readAll()[userId] ?? []
+  // --- Server (logged in) ---
+
+  async listMine(): Promise<WishlistData> {
+    const res = await apiRequest<{ data: WishlistData }>('/users/me/wishlist')
+    return res.data
   },
 
-  has(userId: string, courseId: string): boolean {
-    return (readAll()[userId] ?? []).includes(courseId)
+  async add(courseId: string): Promise<string[]> {
+    const res = await apiRequest<{ data: { courseIds: string[] } }>(
+      `/users/me/wishlist/${enc(courseId)}`,
+      { method: 'PUT' },
+    )
+    return res.data.courseIds
   },
 
-  add(userId: string, courseId: string): void {
-    const all = readAll()
-    const list = all[userId] ?? []
-    if (list.includes(courseId)) return
-    all[userId] = [...list, courseId]
-    writeAll(all)
+  async remove(courseId: string): Promise<string[]> {
+    const res = await apiRequest<{ data: { courseIds: string[] } }>(
+      `/users/me/wishlist/${enc(courseId)}`,
+      { method: 'DELETE' },
+    )
+    return res.data.courseIds
   },
 
-  remove(userId: string, courseId: string): void {
-    const all = readAll()
-    const list = all[userId] ?? []
-    all[userId] = list.filter((id) => id !== courseId)
-    writeAll(all)
+  /** Merge local ids into the account wishlist; returns the merged list. */
+  async sync(courseIds: string[]): Promise<string[]> {
+    const res = await apiRequest<{ data: { courseIds: string[] } }>(
+      '/users/me/wishlist/sync',
+      { method: 'POST', body: { courseIds } },
+    )
+    return res.data.courseIds
   },
 
-  toggle(userId: string, courseId: string): boolean {
-    const has = this.has(userId, courseId)
-    if (has) this.remove(userId, courseId)
-    else this.add(userId, courseId)
-    return !has
+  // --- Guest (local only) ---
+
+  listGuest(): string[] {
+    return readIds(GUEST_KEY)
   },
 
-  clear(userId: string): void {
-    const all = readAll()
-    delete all[userId]
-    writeAll(all)
+  addGuest(courseId: string): string[] {
+    const ids = readIds(GUEST_KEY)
+    if (!ids.includes(courseId)) writeIds(GUEST_KEY, [...ids, courseId])
+    return readIds(GUEST_KEY)
+  },
+
+  removeGuest(courseId: string): string[] {
+    writeIds(
+      GUEST_KEY,
+      readIds(GUEST_KEY).filter((id) => id !== courseId),
+    )
+    return readIds(GUEST_KEY)
+  },
+
+  clearGuest(): void {
+    writeIds(GUEST_KEY, [])
+  },
+
+  /**
+   * Ids saved locally before this login (guest list + any pre-API per-user
+   * list), to merge into the account. Call `clearLocal` after a successful sync.
+   */
+  pendingLocalIds(userId: string): string[] {
+    const ids = new Set(readIds(GUEST_KEY))
+    try {
+      const raw = localStorage.getItem(LEGACY_KEY)
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object') {
+          const legacy = (parsed as Record<string, unknown>)[userId]
+          if (Array.isArray(legacy)) {
+            for (const id of legacy) {
+              if (typeof id === 'string') ids.add(id)
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return [...ids]
+  },
+
+  clearLocal(userId: string): void {
+    writeIds(GUEST_KEY, [])
+    try {
+      const raw = localStorage.getItem(LEGACY_KEY)
+      if (!raw) return
+      const parsed: unknown = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object') {
+        const all = parsed as Record<string, unknown>
+        delete all[userId]
+        if (Object.keys(all).length === 0) localStorage.removeItem(LEGACY_KEY)
+        else localStorage.setItem(LEGACY_KEY, JSON.stringify(all))
+      }
+    } catch {
+      // ignore
+    }
   },
 }

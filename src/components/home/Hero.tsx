@@ -2,9 +2,28 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FiSearch, FiArrowRight } from 'react-icons/fi'
 import { Container } from '../common/Container'
+import { useStats } from '../../hooks/useStats'
+import { useCatalog } from '../../hooks/useCatalog'
 
 export function Hero() {
+  const { stats } = useStats()
+  const { courses } = useCatalog()
   const [query, setQuery] = useState('')
+
+  // Real numbers only: neutral copy until /stats answers (or if it is zero).
+  const badge =
+    stats && stats.students > 0
+      ? `🎓 Trusted by ${stats.students.toLocaleString()} ${
+          stats.students === 1 ? 'learner' : 'learners'
+        }`
+      : '🎓 Learn at your own pace'
+  const ratedCourses = courses.filter((c) => c.ratingCount > 0)
+  const totalRatings = ratedCourses.reduce((sum, c) => sum + c.ratingCount, 0)
+  const averageRating =
+    totalRatings > 0
+      ? ratedCourses.reduce((sum, c) => sum + c.rating * c.ratingCount, 0) /
+        totalRatings
+      : null
   const navigate = useNavigate()
 
   function handleSearch(e: FormEvent) {
@@ -27,7 +46,7 @@ export function Hero() {
       <Container className="grid lg:grid-cols-2 gap-12 items-center py-16 md:py-24">
         <div className="space-y-6 animate-fade-in">
           <span className="badge badge-primary badge-outline">
-            🎓 Trusted by 10,000+ learners
+            {badge}
           </span>
 
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
@@ -104,11 +123,15 @@ export function Hero() {
             </div>
           </div>
 
-          {/* Floating stat */}
-          <div className="absolute -bottom-6 -left-6 hidden md:block rounded-2xl bg-base-100 border border-base-300 shadow-xl p-4">
-            <p className="text-xs text-base-content/60">Average rating</p>
-            <p className="text-2xl font-extrabold text-primary">4.9 ★</p>
-          </div>
+          {/* Floating stat: weighted average of real course ratings */}
+          {averageRating !== null && (
+            <div className="absolute -bottom-6 -left-6 hidden md:block rounded-2xl bg-base-100 border border-base-300 shadow-xl p-4">
+              <p className="text-xs text-base-content/60">Average rating</p>
+              <p className="text-2xl font-extrabold text-primary">
+                {averageRating.toFixed(1)} ★
+              </p>
+            </div>
+          )}
         </div>
       </Container>
     </section>

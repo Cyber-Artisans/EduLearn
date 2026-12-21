@@ -18,7 +18,7 @@ export function FinalCTA() {
             Start Learning Today
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base-content/70">
-            Join thousands of learners building new skills and better futures
+            Join learners building new skills and better futures
             on EduLearn.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">

@@ -5,7 +5,6 @@ import { AuthInput } from '../../components/auth/AuthInput'
 import { AuthSubmitButton } from '../../components/auth/AuthSubmitButton'
 import { useAuth } from '../../hooks/useAuth'
 import { AuthError } from '../../services/authService'
-import { DEMO_CREDENTIALS } from '../../data/users'
 
 interface FormErrors {
   email?: string
@@ -49,11 +48,6 @@ export default function LoginPage() {
     }
   }
 
-  function fillDemo(kind: 'student' | 'instructor') {
-    setEmail(DEMO_CREDENTIALS[kind].email)
-    setPassword(DEMO_CREDENTIALS[kind].password)
-    setErrors({})
-  }
 
   return (
     <AuthCard
@@ -111,28 +105,6 @@ export default function LoginPage() {
         <AuthSubmitButton loading={isLoading}>Log in</AuthSubmitButton>
       </form>
 
-      <div className="mt-6 rounded-xl border border-dashed border-base-300 p-4 text-xs">
-        <p className="font-semibold mb-2">Try a demo account:</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn btn-xs btn-outline"
-            onClick={() => fillDemo('student')}
-          >
-            Student
-          </button>
-          <button
-            type="button"
-            className="btn btn-xs btn-outline"
-            onClick={() => fillDemo('instructor')}
-          >
-            Instructor
-          </button>
-        </div>
-        <p className="mt-2 text-base-content/60">
-          Password for both: <code>password123</code>
-        </p>
-      </div>
     </AuthCard>
   )
 }

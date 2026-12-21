@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import { FiUsers, FiClock, FiBarChart2, FiHeart } from 'react-icons/fi'
 import { Rating } from '../common/Rating'
 import { useWishlist } from '../../hooks/useWishlist'
-import { useAuth } from '../../hooks/useAuth'
 import type { Course } from '../../types/course'
 
 interface CourseCardProps {
@@ -12,13 +11,12 @@ interface CourseCardProps {
 export function CourseCard({ course }: CourseCardProps) {
   const priceLabel = course.isFree ? 'Free' : `$${course.price.toFixed(2)}`
   const { isWishlisted, toggle } = useWishlist()
-  const { isAuthenticated } = useAuth()
   const wishlisted = isWishlisted(course.id)
 
   function handleWishlist(e: React.MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
-    if (!isAuthenticated) return
+    // Guests save locally; the list merges into their account on login.
     toggle(course.id)
   }
 
@@ -42,23 +40,21 @@ export function CourseCard({ course }: CourseCardProps) {
           </span>
         )}
 
-        {isAuthenticated && (
-          <button
-            type="button"
-            onClick={handleWishlist}
-            aria-label={
-              wishlisted ? 'Remove from wishlist' : 'Add to wishlist'
-            }
-            aria-pressed={wishlisted}
-            className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-base-100/95 backdrop-blur shadow-md hover:bg-base-100 transition-colors"
-          >
-            <FiHeart
-              className={`h-4 w-4 transition-colors ${
-                wishlisted ? 'fill-error text-error' : 'text-base-content/60'
-              }`}
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-label={
+            wishlisted ? 'Remove from wishlist' : 'Add to wishlist'
+          }
+          aria-pressed={wishlisted}
+          className="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-base-100/95 backdrop-blur shadow-md hover:bg-base-100 transition-colors"
+        >
+          <FiHeart
+            className={`h-4 w-4 transition-colors ${
+              wishlisted ? 'fill-error text-error' : 'text-base-content/60'
+            }`}
             />
-          </button>
-        )}
+        </button>
       </div>
 
       <div className="flex flex-1 flex-col p-5 gap-3">

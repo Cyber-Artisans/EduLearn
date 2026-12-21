@@ -12,7 +12,7 @@ export default function CategoriesPage() {
   const categories = useCategoryCounts()
   const [query, setQuery] = useState('')
 
-  const featured = categories[0] // Web Development is first in mockCategories
+  const featured = categories[0] // first category returned by the API
 
   const filtered = categories.filter((c) =>
     c.name.toLowerCase().includes(query.trim().toLowerCase()),

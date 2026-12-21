@@ -5,15 +5,21 @@ import {
   enrollmentService,
   type InstructorEnrollment,
 } from '../services/enrollmentService'
+import { reviewService } from '../services/reviewService'
 import type { Course } from '../types/course'
 import type { Enrollment } from '../types/enrollment'
+import type { Review } from '../types/review'
 
 export interface InstructorCourseStat {
   course: Course
   students: number
   enrollments: number
-  revenueEstimate: number
-  status: 'published' | 'draft' // mock: everything is published
+  /**
+   * Gross enrollment value: current course price × enrolled students.
+   * There is no payment processing yet, so this is not collected revenue.
+   */
+  grossEnrollmentValue: number
+  status: 'published' | 'draft'
 }
 
 export interface RecentEnrollment {
@@ -27,15 +33,26 @@ export interface RecentEnrollment {
 export interface InstructorStats {
   courses: Course[]
   courseStats: InstructorCourseStat[]
+  publishedCount: number
+  draftCount: number
   totalStudents: number
   totalEnrollments: number
-  totalRevenueEstimate: number
+  totalGrossEnrollmentValue: number
+  /** Weighted by each course's rating count. */
   averageRating: number
+  totalReviews: number
+  /** Star distribution of the actual reviews on the instructor's courses. */
   ratingBuckets: { star: number; count: number; percent: number }[]
   recentEnrollments: RecentEnrollment[]
   topCourse: InstructorCourseStat | null
   isLoading: boolean
 }
+
+const EMPTY_BUCKETS = [5, 4, 3, 2, 1].map((star) => ({
+  star,
+  count: 0,
+  percent: 0,
+}))
 
 export function useInstructorStats(): InstructorStats {
   const { user } = useAuth()
@@ -46,6 +63,7 @@ export function useInstructorStats(): InstructorStats {
     items: InstructorEnrollment[]
     loaded: boolean
   }>({ items: [], loaded: false })
+  const [reviews, setReviews] = useState<Review[]>([])
 
   useEffect(() => {
     if (!isInstructor) return
@@ -63,6 +81,28 @@ export function useInstructorStats(): InstructorStats {
     }
   }, [isInstructor, user?.id])
 
+  // Actual reviews across the instructor's courses, for the star breakdown.
+  const courseIdsKey = courses.map((c) => c.id).join(',')
+  useEffect(() => {
+    if (!isInstructor || courses.length === 0) return
+    let cancelled = false
+    Promise.allSettled(
+      courses.map((c) => reviewService.listForCourse(c.id)),
+    ).then((results) => {
+      if (cancelled) return
+      setReviews(
+        results.flatMap((r) =>
+          r.status === 'fulfilled' ? r.value.reviews : [],
+        ),
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+    // courseIdsKey captures the course set; `courses` identity churns.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInstructor, courseIdsKey])
+
   const isLoading =
     coursesLoading || (isInstructor && !enrollmentState.loaded)
 
@@ -71,15 +111,14 @@ export function useInstructorStats(): InstructorStats {
       return {
         courses: [],
         courseStats: [],
+        publishedCount: 0,
+        draftCount: 0,
         totalStudents: 0,
         totalEnrollments: 0,
-        totalRevenueEstimate: 0,
+        totalGrossEnrollmentValue: 0,
         averageRating: 0,
-        ratingBuckets: [5, 4, 3, 2, 1].map((star) => ({
-          star,
-          count: 0,
-          percent: 0,
-        })),
+        totalReviews: 0,
+        ratingBuckets: EMPTY_BUCKETS,
         recentEnrollments: [],
         topCourse: null,
         isLoading,
@@ -91,7 +130,6 @@ export function useInstructorStats(): InstructorStats {
       courseIds.has(e.courseId),
     )
 
-    // Group enrollments per course
     const enrollmentsByCourse = new Map<string, Enrollment[]>()
     for (const e of allEnrollments) {
       const list = enrollmentsByCourse.get(e.courseId) ?? []
@@ -102,48 +140,48 @@ export function useInstructorStats(): InstructorStats {
     const courseStats: InstructorCourseStat[] = courses.map((course) => {
       const list = enrollmentsByCourse.get(course.id) ?? []
       const uniqueStudents = new Set(list.map((e) => e.userId)).size
-      // Revenue = students × price (one-time purchase mock)
-      const revenueEstimate = uniqueStudents * course.price
       return {
         course,
         students: uniqueStudents,
         enrollments: list.length,
-        revenueEstimate,
-        status: course.status ?? 'published',
+        grossEnrollmentValue: uniqueStudents * course.price,
+        status: course.status ?? 'draft',
       }
     })
 
-    const totalStudents = new Set(
-      allEnrollments.map((e) => e.userId),
-    ).size
+    const publishedCount = courseStats.filter(
+      (c) => c.status === 'published',
+    ).length
+
+    const totalStudents = new Set(allEnrollments.map((e) => e.userId)).size
     const totalEnrollments = allEnrollments.length
-    const totalRevenueEstimate = courseStats.reduce(
-      (s, c) => s + c.revenueEstimate,
+    const totalGrossEnrollmentValue = courseStats.reduce(
+      (s, c) => s + c.grossEnrollmentValue,
       0,
     )
 
+    const totalRatings = courses.reduce((s, c) => s + c.ratingCount, 0)
     const averageRating =
-      courses.length > 0
-        ? courses.reduce((s, c) => s + c.rating, 0) / courses.length
+      totalRatings > 0
+        ? courses.reduce((s, c) => s + c.rating * c.ratingCount, 0) /
+          totalRatings
         : 0
 
-    // Rating buckets based on course.rating rounded to nearest star
-    const bucketsRaw = [5, 4, 3, 2, 1].map((star) => {
-      const count = courses.filter((c) => Math.round(c.rating) === star).length
-      return { star, count, percent: 0 }
+    const ratingBuckets = [5, 4, 3, 2, 1].map((star) => {
+      const count = reviews.filter(
+        (r) => Math.round(r.rating) === star,
+      ).length
+      return {
+        star,
+        count,
+        percent: reviews.length ? (count / reviews.length) * 100 : 0,
+      }
     })
-    const totalRated = bucketsRaw.reduce((s, b) => s + b.count, 0)
-    const ratingBuckets = bucketsRaw.map((b) => ({
-      ...b,
-      percent: totalRated ? (b.count / totalRated) * 100 : 0,
-    }))
 
-    // Recent enrollments sorted descending
     const recentEnrollments: RecentEnrollment[] = [...allEnrollments]
       .sort(
         (a, b) =>
-          new Date(b.enrolledAt).getTime() -
-          new Date(a.enrolledAt).getTime(),
+          new Date(b.enrolledAt).getTime() - new Date(a.enrolledAt).getTime(),
       )
       .slice(0, 8)
       .map((e) => {
@@ -169,14 +207,17 @@ export function useInstructorStats(): InstructorStats {
     return {
       courses,
       courseStats,
+      publishedCount,
+      draftCount: courseStats.length - publishedCount,
       totalStudents,
       totalEnrollments,
-      totalRevenueEstimate,
+      totalGrossEnrollmentValue,
       averageRating,
+      totalReviews: reviews.length,
       ratingBuckets,
       recentEnrollments,
       topCourse,
       isLoading,
     }
-  }, [user, courses, enrollmentState.items, isLoading])
+  }, [user, courses, enrollmentState.items, reviews, isLoading])
 }

@@ -2,14 +2,14 @@ import { useState, type FormEvent } from 'react'
 
 export function NewsletterForm() {
   const [email, setEmail] = useState('')
-  const [status, setStatus] = useState<'idle' | 'success'>('idle')
+  const [status, setStatus] = useState<'idle' | 'unavailable'>('idle')
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!email.trim()) return
-    setStatus('success')
+    setStatus('unavailable')
     setEmail('')
-    setTimeout(() => setStatus('idle'), 2500)
+    setTimeout(() => setStatus('idle'), 4000)
   }
 
   return (
@@ -31,9 +31,9 @@ export function NewsletterForm() {
           Subscribe
         </button>
       </div>
-      {status === 'success' && (
-        <p className="mt-2 text-sm text-success" role="status">
-          Thanks! Check your inbox.
+      {status === 'unavailable' && (
+        <p className="mt-2 text-sm text-warning" role="status">
+          Newsletter signup isn't available yet — check back soon.
         </p>
       )}
     </form>

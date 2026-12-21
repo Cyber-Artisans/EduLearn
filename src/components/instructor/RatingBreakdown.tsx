@@ -4,9 +4,26 @@ import type { InstructorStats } from '../../hooks/useInstructorStats'
 interface RatingBreakdownProps {
   average: number
   buckets: InstructorStats['ratingBuckets']
+  totalReviews: number
 }
 
-export function RatingBreakdown({ average, buckets }: RatingBreakdownProps) {
+export function RatingBreakdown({
+  average,
+  buckets,
+  totalReviews,
+}: RatingBreakdownProps) {
+  if (totalReviews === 0) {
+    return (
+      <section className="card-edulearn">
+        <h2 className="text-lg font-bold mb-4">Ratings</h2>
+        <p className="text-sm text-base-content/60">
+          No student reviews yet. Ratings will appear here once students
+          review your courses.
+        </p>
+      </section>
+    )
+  }
+
   return (
     <section className="card-edulearn">
       <h2 className="text-lg font-bold mb-5">Ratings</h2>

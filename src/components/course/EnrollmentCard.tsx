@@ -61,10 +61,7 @@ export function EnrollmentCard({ course }: EnrollmentCardProps) {
   }
 
   function handleWishlist() {
-    if (!isAuthenticated) {
-      navigate(`/login?redirect=/courses/${course.id}`)
-      return
-    }
+    // Guests save locally; the list merges into their account on login.
     toggle(course.id)
   }
 
@@ -100,11 +97,6 @@ export function EnrollmentCard({ course }: EnrollmentCardProps) {
             >
               {priceLabel}
             </span>
-            {!course.isFree && (
-              <span className="text-sm text-base-content/50 line-through">
-                ${(course.price * 1.6).toFixed(2)}
-              </span>
-            )}
           </div>
 
           <button
@@ -154,9 +146,6 @@ export function EnrollmentCard({ course }: EnrollmentCardProps) {
             </button>
           </div>
 
-          <p className="text-xs text-center text-base-content/60">
-            30-day money-back guarantee
-          </p>
         </div>
 
         <div className="border-t border-base-300 p-6">

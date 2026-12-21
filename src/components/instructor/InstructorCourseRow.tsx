@@ -7,7 +7,7 @@ interface InstructorCourseRowProps {
 }
 
 export function InstructorCourseRow({ stat }: InstructorCourseRowProps) {
-  const { course, students, revenueEstimate, status } = stat
+  const { course, students, grossEnrollmentValue, status } = stat
 
   return (
     <tr className="hover">
@@ -47,7 +47,7 @@ export function InstructorCourseRow({ stat }: InstructorCourseRowProps) {
         </span>
       </td>
       <td className="text-right tabular-nums text-sm font-semibold">
-        ${revenueEstimate.toLocaleString(undefined, {
+        ${grossEnrollmentValue.toLocaleString(undefined, {
           minimumFractionDigits: 0,
           maximumFractionDigits: 0,
         })}

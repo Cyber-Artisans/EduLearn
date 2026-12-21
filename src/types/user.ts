@@ -8,12 +8,7 @@ export interface User {
   role: Role
   bio?: string
   joinedAt: string
-  /** Present only for instructors. Links to the Instructor record in data/instructors.ts */
+  /** Present only for instructors. Links to their public instructor profile. */
   instructorId?: string
 }
 
-export interface UserRecord extends User {
-  password: string
-}
-
-export type PublicUser = User

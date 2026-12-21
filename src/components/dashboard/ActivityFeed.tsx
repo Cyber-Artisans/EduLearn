@@ -1,16 +1,10 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  FiBookOpen,
-  FiCheckCircle,
-  FiAward,
-  FiHelpCircle,
-} from 'react-icons/fi'
+import { FiBookOpen, FiAward } from 'react-icons/fi'
 import type { IconType } from 'react-icons'
 import { useCatalog } from '../../hooks/useCatalog'
 import { useEnrollment } from '../../hooks/useEnrollment'
 import { useCertificate } from '../../hooks/useCertificate'
-import { computeCourseProgress } from '../../utils/courseProgress'
 import type { Course } from '../../types/course'
 import type { Enrollment } from '../../types/enrollment'
 import type { Certificate } from '../../types/certificate'
@@ -26,9 +20,9 @@ interface Activity {
 }
 
 /**
- * Derives a plausible activity feed from enrollments + certificates.
- * In a real backend, this would be `activityService.list(userId)`.
- * The UI shape stays the same.
+ * Only events with a real timestamp from the server: enrollments and
+ * issued certificates. (Lesson completions carry no timestamp, so they
+ * are not turned into invented feed entries.)
  */
 function buildFeed(
   enrollments: Enrollment[],
@@ -41,9 +35,6 @@ function buildFeed(
     const course = getCourse(enrollment.courseId)
     if (!course) continue
 
-    const progress = computeCourseProgress(course, enrollment)
-    const enrollDate = new Date(enrollment.enrolledAt).getTime()
-
     events.push({
       id: `${enrollment.id}-enroll`,
       icon: FiBookOpen,
@@ -54,53 +45,16 @@ function buildFeed(
       to: `/courses/${course.id}`,
     })
 
-    if (progress.completedLessons > 0) {
-      const at = new Date(
-        enrollDate + progress.completedMinutes * 60_000,
-      ).toISOString()
-      events.push({
-        id: `${enrollment.id}-lessons`,
-        icon: FiCheckCircle,
-        color: 'bg-success/10 text-success',
-        title: `Completed ${progress.completedLessons} ${
-          progress.completedLessons === 1 ? 'lesson' : 'lessons'
-        }`,
-        subtitle: course.title,
-        at,
-        to: `/learn/${course.id}`,
-      })
-    }
-
-    if (progress.completedLessons >= progress.totalLessons / 2) {
-      const at = new Date(
-        enrollDate + progress.completedMinutes * 60_000 + 60_000,
-      ).toISOString()
-      events.push({
-        id: `${enrollment.id}-quiz`,
-        icon: FiHelpCircle,
-        color: 'bg-accent/10 text-accent',
-        title: 'Passed a module quiz',
-        subtitle: course.title,
-        at,
-        to: `/learn/${course.id}`,
-      })
-    }
-
-    if (progress.isComplete) {
-      const cert = getByCourse(course.id)
-      const at = cert?.issuedAt
-        ? cert.issuedAt
-        : new Date(
-            enrollDate + progress.completedMinutes * 60_000 + 120_000,
-          ).toISOString()
+    const cert = getByCourse(course.id)
+    if (cert) {
       events.push({
         id: `${enrollment.id}-cert`,
         icon: FiAward,
         color: 'bg-secondary/10 text-secondary',
         title: 'Earned a certificate',
         subtitle: course.title,
-        at,
-        to: cert ? `/certificates/${cert.id}` : '/certificates',
+        at: cert.issuedAt,
+        to: `/certificates/${cert.id}`,
       })
     }
   }

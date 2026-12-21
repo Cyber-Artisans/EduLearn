@@ -135,12 +135,6 @@ export const authService = {
     })
   },
 
-  /** Still a mock - a real reset needs an email provider (added later). */
-  async requestPasswordReset(email: string): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, 700))
-    void email
-  },
-
   logout(): void {
     tokenStore.clear()
     writeCachedUser(null)

@@ -40,7 +40,10 @@ This repository contains the **frontend**: a React + TypeScript single-page app 
   Completing a course earns a certificate issued by the backend. Anyone can verify one publicly at `/verify/<code>` — no account needed.
 
 * ❤️ **Wishlist**
-  Save courses to revisit later.
+  Save courses to revisit later. Logged-in wishlists are stored on the server; courses saved as a guest merge into your account when you log in.
+
+* ⭐ **Course Reviews**
+  Enrolled students rate and review courses; reviews, homepage testimonials, and platform statistics all come from the backend API — no placeholder numbers.
 
 * 👤 **Profile & Dashboard**
   Manage your profile and password, and see learning stats at a glance.
@@ -253,10 +256,9 @@ Possible future improvements include:
 
 * 💳 Real payments and checkout for paid courses
 * 📧 Real password-reset emails (the forgot-password page is currently a placeholder)
-* ☁️ Server-synced wishlist (currently stored in the browser)
 * 🔔 Email notifications (enrollment, course updates, certificates)
 * 💬 Course discussion forums and Q&A
-* ⭐ Student reviews with submission and moderation
+* ⭐ Review moderation tools
 * 📱 Native mobile app
 * 🌍 Internationalization
 

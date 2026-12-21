@@ -56,7 +56,11 @@ export default function InstructorDashboardPage() {
           label="Total Courses"
           value={stats.courses.length}
           color="primary"
-          hint={hasCourses ? 'All published' : 'None yet'}
+          hint={
+            hasCourses
+              ? `${stats.publishedCount} published · ${stats.draftCount} draft`
+              : 'None yet'
+          }
         />
         <InstructorStatCard
           icon={FiUsers}
@@ -67,10 +71,10 @@ export default function InstructorDashboardPage() {
         />
         <InstructorStatCard
           icon={FiTrendingUp}
-          label="Estimated Revenue"
-          value={`$${Math.round(stats.totalRevenueEstimate).toLocaleString()}`}
+          label="Gross Enrollment Value"
+          value={`$${Math.round(stats.totalGrossEnrollmentValue).toLocaleString()}`}
           color="success"
-          hint="Based on current enrollments"
+          hint="Course price × students (no payments processed yet)"
         />
         <InstructorStatCard
           icon={FiStar}
@@ -97,7 +101,7 @@ export default function InstructorDashboardPage() {
             You haven't created any courses yet
           </h2>
           <p className="mx-auto mt-3 max-w-md text-base-content/70">
-            Share your expertise with thousands of learners. It takes just a
+            Share your expertise with learners on EduLearn. It takes just a
             few minutes to publish your first course.
           </p>
           <Link
@@ -117,6 +121,7 @@ export default function InstructorDashboardPage() {
             <RatingBreakdown
               average={stats.averageRating}
               buckets={stats.ratingBuckets}
+              totalReviews={stats.totalReviews}
             />
           </div>
 
@@ -143,7 +148,7 @@ export default function InstructorDashboardPage() {
                     <th>Status</th>
                     <th className="text-right">Students</th>
                     <th className="text-right">Rating</th>
-                    <th className="text-right">Est. revenue</th>
+                    <th className="text-right">Enrollment value</th>
                     <th className="text-right">Actions</th>
                   </tr>
                 </thead>

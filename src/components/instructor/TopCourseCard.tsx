@@ -7,7 +7,7 @@ interface TopCourseCardProps {
 }
 
 export function TopCourseCard({ stat }: TopCourseCardProps) {
-  const { course, students, revenueEstimate } = stat
+  const { course, students, grossEnrollmentValue } = stat
 
   return (
     <section className="card-edulearn">
@@ -47,9 +47,9 @@ export function TopCourseCard({ stat }: TopCourseCardProps) {
             </div>
             <div>
               <p className="text-lg font-extrabold">
-                ${Math.round(revenueEstimate).toLocaleString()}
+                ${Math.round(grossEnrollmentValue).toLocaleString()}
               </p>
-              <p className="text-xs text-base-content/60">Est. revenue</p>
+              <p className="text-xs text-base-content/60">Enrollment value</p>
             </div>
           </div>
 

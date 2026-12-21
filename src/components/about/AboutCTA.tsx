@@ -18,7 +18,7 @@ export function AboutCTA() {
             Ready to start learning?
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base-content/70">
-            Join thousands of learners building new skills on EduLearn.
+            Join learners building new skills on EduLearn.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/courses" className="btn btn-primary btn-lg">

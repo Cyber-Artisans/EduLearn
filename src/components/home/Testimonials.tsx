@@ -1,37 +1,77 @@
+import { useEffect, useState } from 'react'
 import { Container } from '../common/Container'
 import { SectionHeading } from '../common/SectionHeading'
 import { Rating } from '../common/Rating'
-import { mockTestimonials } from '../../data/testimonials'
+import { reviewService } from '../../services/reviewService'
+import type { Testimonial } from '../../types/testimonial'
 
+/** Homepage testimonials are real featured course reviews from the API. */
 export function Testimonials() {
+  const [testimonials, setTestimonials] = useState<Testimonial[] | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    reviewService
+      .listFeatured(6)
+      .then((reviews) => {
+        if (cancelled) return
+        setTestimonials(
+          reviews.map((r) => ({
+            id: r.id,
+            name: r.userName,
+            role: `Student · ${r.courseTitle}`,
+            avatar: r.userAvatar,
+            rating: r.rating,
+            review: r.body || r.title,
+          })),
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // No invented quotes: hide the section until real reviews exist.
+  if (failed || (testimonials !== null && testimonials.length === 0)) {
+    return null
+  }
+
   return (
     <section className="section-y bg-base-200">
       <Container>
         <SectionHeading
           eyebrow="Loved by learners"
           title="What our students say"
-          description="Real reviews from learners who transformed their careers with EduLearn."
+          description="Real reviews from learners taking courses on EduLearn."
         />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {mockTestimonials.map((t) => (
-            <figure key={t.id} className="card-edulearn flex flex-col gap-4">
-              <Rating value={t.rating} size="md" showValue={false} />
-              <blockquote className="text-sm text-base-content/80 leading-relaxed flex-1">
-                "{t.review}"
-              </blockquote>
-              <figcaption className="flex items-center gap-3 pt-2 border-t border-base-300">
-                <img
-                  src={t.avatar}
-                  alt=""
-                  className="h-10 w-10 rounded-full object-cover"
-                />
-                <div>
-                  <p className="font-bold text-sm">{t.name}</p>
-                  <p className="text-xs text-base-content/60">{t.role}</p>
-                </div>
-              </figcaption>
-            </figure>
-          ))}
+          {testimonials === null
+            ? Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="skeleton h-48 w-full" />
+              ))
+            : testimonials.map((t) => (
+                <figure key={t.id} className="card-edulearn flex flex-col gap-4">
+                  <Rating value={t.rating} size="md" showValue={false} />
+                  <blockquote className="text-sm text-base-content/80 leading-relaxed flex-1">
+                    "{t.review}"
+                  </blockquote>
+                  <figcaption className="flex items-center gap-3 pt-2 border-t border-base-300">
+                    <img
+                      src={t.avatar}
+                      alt=""
+                      className="h-10 w-10 rounded-full object-cover"
+                    />
+                    <div>
+                      <p className="font-bold text-sm">{t.name}</p>
+                      <p className="text-xs text-base-content/60">{t.role}</p>
+                    </div>
+                  </figcaption>
+                </figure>
+              ))}
         </div>
       </Container>
     </section>

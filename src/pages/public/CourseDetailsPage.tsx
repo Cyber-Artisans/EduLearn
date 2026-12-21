@@ -9,7 +9,6 @@ import { CurriculumAccordion } from '../../components/course/CurriculumAccordion
 import { InstructorCard } from '../../components/course/InstructorCard'
 import { ReviewsSection } from '../../components/course/ReviewsSection'
 import { EnrollmentCard } from '../../components/course/EnrollmentCard'
-import { getReviewsForCourse } from '../../data/reviews'
 import { useCatalog } from '../../hooks/useCatalog'
 import { useCourse } from '../../hooks/useCourse'
 import { useCourseModules } from '../../hooks/useCourseModules'
@@ -60,8 +59,6 @@ export default function CourseDetailsPage() {
     rating: 0,
   }
 
-  const reviews = getReviewsForCourse(course.id)
-
   // Use what the instructor wrote; fall back to generic bullets if they left it empty.
   const outcomes =
     course.outcomes && course.outcomes.length > 0
@@ -96,11 +93,7 @@ export default function CourseDetailsPage() {
             <CurriculumAccordion modules={modules} />
             <Requirements requirements={requirements} />
             <InstructorCard instructor={instructor} />
-            <ReviewsSection
-              reviews={reviews}
-              rating={course.rating}
-              ratingCount={course.ratingCount}
-            />
+            <ReviewsSection courseId={course.id} />
           </div>
 
           <div className="sticky top-24">
