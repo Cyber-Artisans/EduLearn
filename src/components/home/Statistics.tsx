@@ -32,7 +32,7 @@ export function Statistics() {
             <Stat value={stats.students} label="Students learning" />
             <Stat value={stats.courses} label="Published courses" />
             <Stat value={stats.instructors} label="Professional instructors" />
-            <Stat value={stats.lessonsCompleted} label="Lessons completed" />
+            <Stat value={stats.lessonsAvailable ?? stats.lessonsCompleted} label="Lessons available" />
           </div>
         )}
       </Container>

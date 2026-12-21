@@ -8,6 +8,8 @@ export interface PlatformStats {
   categories: number
   enrollments: number
   lessonsCompleted: number
+  /** Total lessons across all curricula. Optional for older backends. */
+  lessonsAvailable?: number
   reviews: number
 }
 

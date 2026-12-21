@@ -13,7 +13,7 @@ export function InstructorCTA() {
                     />
                     <div className="space-y-6 relative">
                         <h2 className="text-3xl md:text-4xl font-extrabold leading-tight">
-                            Share Your Knowledge With Thousands of Learners
+                            Share Your Knowledge With Learners Everywhere
                         </h2>
                         <p className="text-primary-content/90 max-w-lg">
                             Join our instructor community, publish your first course in
