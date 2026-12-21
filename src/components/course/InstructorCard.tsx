@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { FiUsers, FiVideo, FiStar } from 'react-icons/fi'
 import { Avatar } from '../common/Avatar'
 import type { Instructor } from '../../types/instructor'
@@ -25,7 +26,14 @@ export function InstructorCard({ instructor }: InstructorCardProps) {
 
         <div className="flex-1 min-w-0 space-y-2">
           <div>
-            <h3 className="text-xl font-bold">{instructor.name}</h3>
+            <h3 className="text-xl font-bold">
+              <Link
+                to={`/instructors/${instructor.id}`}
+                className="hover:text-primary transition-colors"
+              >
+                {instructor.name}
+              </Link>
+            </h3>
             <p className="text-sm text-base-content/60">{instructor.headline}</p>
           </div>
 

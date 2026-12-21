@@ -117,6 +117,9 @@ export const courseService = {
             durationMinutes: l.durationMinutes,
             isPreview: l.isPreview,
             description: l.description,
+            // Pasted external link ('' clears it). Uploaded videos are
+            // managed by their own endpoints and never sent back.
+            videoUrl: l.externalVideoUrl ?? '',
             resources: l.resources,
           })),
         })),

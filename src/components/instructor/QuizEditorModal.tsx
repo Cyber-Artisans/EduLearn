@@ -320,7 +320,7 @@ export function QuizEditorModal({
           </div>
         )}
 
-        <div className="modal-action items-center">
+        <div className="modal-action items-center sticky bottom-0 z-10 -mx-6 -mb-6 bg-base-100 px-6 py-4">
           {hasQuiz &&
             !loading &&
             (confirmDelete ? (

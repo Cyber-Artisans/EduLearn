@@ -1,4 +1,4 @@
-import type { Category } from '../types/course'
+import type { Category, Course } from '../types/course'
 import type { Instructor } from '../types/instructor'
 import { apiRequest } from './apiClient'
 
@@ -17,5 +17,15 @@ export const catalogService = {
       { auth: false },
     )
     return res.data.instructors
+  },
+
+  /** One instructor's public profile plus their published courses. */
+  async getInstructor(
+    id: string,
+  ): Promise<{ instructor: Instructor; courses: Course[] }> {
+    const res = await apiRequest<{
+      data: { instructor: Instructor; courses: Course[] }
+    }>(`/instructors/${encodeURIComponent(id)}`, { auth: false })
+    return res.data
   },
 }

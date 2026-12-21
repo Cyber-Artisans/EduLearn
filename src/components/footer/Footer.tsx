@@ -16,6 +16,7 @@ const footerColumns: Array<{ heading: string; links: FooterLink[] }> = [
     links: [
       { label: 'All Courses', to: '/courses' },
       { label: 'Categories', to: '/categories' },
+      { label: 'Instructors', to: '/instructors' },
       { label: 'Free Courses', to: '/courses?price=free' },
       { label: 'Certificates', to: '/certificates' },
     ],

@@ -192,17 +192,29 @@ function CourseBuilderRunner({
     )
   }
 
-  function addLesson(moduleId: string, title: string, durationMinutes: number) {
+  function addLesson(
+    moduleId: string,
+    input: {
+      title: string
+      durationMinutes: number
+      videoUrl: string
+      description: string
+      isPreview: boolean
+    },
+  ) {
     persist(
       latest.current.map((m) => {
         if (m.id !== moduleId) return m
         const lesson: Lesson = {
           id: tempId('l'),
-          title,
-          durationMinutes,
-          isPreview: false,
-          description: '',
-          videoUrl: '',
+          title: input.title,
+          durationMinutes: input.durationMinutes,
+          isPreview: input.isPreview,
+          description: input.description,
+          videoUrl: input.videoUrl || undefined,
+          externalVideoUrl: input.videoUrl,
+          hasVideo: Boolean(input.videoUrl),
+          ...(input.videoUrl ? { videoSource: 'external' as const } : {}),
           resources: [],
         }
         return { ...m, lessons: [...m.lessons, lesson] }
@@ -278,6 +290,8 @@ function CourseBuilderRunner({
                     hasVideo: serverLesson.hasVideo,
                     videoDurationSeconds: serverLesson.videoDurationSeconds,
                     videoUrl: serverLesson.videoUrl,
+                    externalVideoUrl: serverLesson.externalVideoUrl,
+                    videoSource: serverLesson.videoSource,
                   },
             ),
           },
@@ -386,9 +400,7 @@ function CourseBuilderRunner({
               module={m}
               onUpdate={(patch) => updateModule(m.id, patch)}
               onDelete={() => deleteModule(m.id)}
-              onAddLesson={(title, duration) =>
-                addLesson(m.id, title, duration)
-              }
+              onAddLesson={(input) => addLesson(m.id, input)}
               onUpdateLesson={(lessonId, patch) =>
                 updateLesson(m.id, lessonId, patch)
               }

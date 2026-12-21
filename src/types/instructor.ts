@@ -7,5 +7,7 @@ export interface Instructor {
   courseCount: number
   studentCount: number
   rating: number
+  /** Reviews behind the rating; absent on older API responses. */
+  ratingCount?: number
   socials?: { label: string; url: string }[]
 }

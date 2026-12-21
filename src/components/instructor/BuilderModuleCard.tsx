@@ -14,6 +14,18 @@ import { QuizEditorModal } from './QuizEditorModal'
 import type { Course } from '../../types/course'
 import type { Lesson, Module } from '../../types/lesson'
 import { formatTotalDuration } from '../../utils/duration'
+import {
+  isValidLessonVideoUrl,
+  LESSON_VIDEO_URL_MESSAGE,
+} from '../../utils/videoUrl'
+
+export interface NewLessonInput {
+  title: string
+  durationMinutes: number
+  videoUrl: string
+  description: string
+  isPreview: boolean
+}
 
 /** A module only has a real (server) id once the curriculum has been saved. */
 const REAL_ID = /^[a-f\d]{24}$/i
@@ -22,7 +34,7 @@ interface BuilderModuleCardProps {
   module: Module
   onUpdate: (patch: Partial<Module>) => void
   onDelete: () => void
-  onAddLesson: (title: string, duration: number) => void
+  onAddLesson: (input: NewLessonInput) => void
   onUpdateLesson: (lessonId: string, patch: Partial<Lesson>) => void
   onDeleteLesson: (lessonId: string) => void
   onMoveLesson: (lessonId: string, direction: 'up' | 'down') => void
@@ -48,6 +60,12 @@ export function BuilderModuleCard({
   const [addingLesson, setAddingLesson] = useState(false)
   const [newLessonTitle, setNewLessonTitle] = useState('')
   const [newLessonDuration, setNewLessonDuration] = useState(10)
+  const [newLessonVideoUrl, setNewLessonVideoUrl] = useState('')
+  const [newLessonDescription, setNewLessonDescription] = useState('')
+  const [newLessonPreview, setNewLessonPreview] = useState(false)
+  const newLessonVideoInvalid =
+    newLessonVideoUrl.trim() !== '' &&
+    !isValidLessonVideoUrl(newLessonVideoUrl.trim())
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editingQuiz, setEditingQuiz] = useState(false)
 
@@ -58,10 +76,19 @@ export function BuilderModuleCard({
   }
 
   function commitNewLesson() {
-    if (!newLessonTitle.trim()) return
-    onAddLesson(newLessonTitle.trim(), Math.max(1, newLessonDuration))
+    if (!newLessonTitle.trim() || newLessonVideoInvalid) return
+    onAddLesson({
+      title: newLessonTitle.trim(),
+      durationMinutes: Math.max(1, newLessonDuration),
+      videoUrl: newLessonVideoUrl.trim(),
+      description: newLessonDescription.trim(),
+      isPreview: newLessonPreview,
+    })
     setNewLessonTitle('')
     setNewLessonDuration(10)
+    setNewLessonVideoUrl('')
+    setNewLessonDescription('')
+    setNewLessonPreview(false)
     setAddingLesson(false)
   }
 
@@ -180,40 +207,82 @@ export function BuilderModuleCard({
           ))}
 
           {addingLesson ? (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
-              <input
-                type="text"
-                value={newLessonTitle}
-                onChange={(e) => setNewLessonTitle(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') commitNewLesson()
-                  if (e.key === 'Escape') setAddingLesson(false)
-                }}
-                placeholder="Lesson title"
-                className="input input-bordered input-sm flex-1"
-                autoFocus
-              />
-              <div className="flex items-center gap-2">
+            <div className="space-y-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                 <input
-                  type="number"
-                  min={1}
-                  value={newLessonDuration}
-                  onChange={(e) =>
-                    setNewLessonDuration(Number(e.target.value))
-                  }
-                  className="input input-bordered input-sm w-20"
-                  aria-label="Duration in minutes"
+                  type="text"
+                  value={newLessonTitle}
+                  onChange={(e) => setNewLessonTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setAddingLesson(false)
+                  }}
+                  placeholder="Lesson title"
+                  className="input input-bordered input-sm flex-1 w-full"
+                  autoFocus
                 />
-                <span className="text-xs text-base-content/60">min</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    value={newLessonDuration}
+                    onChange={(e) =>
+                      setNewLessonDuration(Number(e.target.value))
+                    }
+                    className="input input-bordered input-sm w-20"
+                    aria-label="Duration in minutes"
+                  />
+                  <span className="text-xs text-base-content/60">min</span>
+                  <label className="flex items-center gap-1.5 text-xs">
+                    <input
+                      type="checkbox"
+                      className="checkbox checkbox-xs checkbox-primary"
+                      checked={newLessonPreview}
+                      onChange={(e) => setNewLessonPreview(e.target.checked)}
+                    />
+                    Free preview
+                  </label>
+                </div>
               </div>
+              <div>
+                <input
+                  type="url"
+                  value={newLessonVideoUrl}
+                  onChange={(e) => setNewLessonVideoUrl(e.target.value)}
+                  placeholder="Video URL (optional) — YouTube, Vimeo, or direct MP4/WebM link"
+                  className={`input input-bordered input-sm w-full ${
+                    newLessonVideoInvalid ? 'input-error' : ''
+                  }`}
+                  aria-label="Video URL (optional)"
+                  aria-invalid={newLessonVideoInvalid}
+                />
+                {newLessonVideoInvalid ? (
+                  <p role="alert" className="mt-1 text-xs text-error">
+                    {LESSON_VIDEO_URL_MESSAGE}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-xs text-base-content/50">
+                    Leave empty to upload a video file after adding the lesson,
+                    or add a link later.
+                  </p>
+                )}
+              </div>
+              <textarea
+                value={newLessonDescription}
+                onChange={(e) => setNewLessonDescription(e.target.value)}
+                placeholder="Lesson description / content (optional)"
+                className="textarea textarea-bordered textarea-sm w-full"
+                rows={2}
+                maxLength={2000}
+                aria-label="Lesson description (optional)"
+              />
               <div className="flex gap-1">
                 <button
                   type="button"
                   onClick={commitNewLesson}
-                  disabled={!newLessonTitle.trim()}
+                  disabled={!newLessonTitle.trim() || newLessonVideoInvalid}
                   className="btn btn-primary btn-sm"
                 >
-                  Add
+                  Add lesson
                 </button>
                 <button
                   type="button"

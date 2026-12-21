@@ -42,6 +42,9 @@ This repository contains the **frontend**: a React + TypeScript single-page app 
 * ❤️ **Wishlist**
   Save courses to revisit later. Logged-in wishlists are stored on the server; courses saved as a guest merge into your account when you log in.
 
+* 👩‍🏫 **Instructor Directory**
+  Browse instructors at `/instructors` and open a profile at `/instructors/<id>` to see their published courses, student totals, and ratings — all aggregated live by the backend (instructors appear once they publish a course).
+
 * ⭐ **Course Reviews**
   Enrolled students rate and review courses; reviews, homepage testimonials, and platform statistics all come from the backend API — no placeholder numbers.
 
@@ -56,8 +59,8 @@ This repository contains the **frontend**: a React + TypeScript single-page app 
 * 🛠️ **Course Builder**
   Create and edit courses, then build out modules and lessons in a dedicated builder view. New courses start as private **drafts** — publish them (once they have at least one lesson) to list them in the public catalog, and unpublish any time to hide them again; students who already enrolled keep their access.
 
-* 🎬 **Direct Video Uploads**
-  Upload lesson videos (MP4/WebM, up to 100 MB) straight to Cloudinary using server-signed uploads — files never pass through the API server.
+* 🎬 **Lesson Videos: Upload or Link**
+  Upload lesson videos (MP4/WebM, up to 100 MB) straight to Cloudinary using server-signed uploads — files never pass through the API server — or paste a YouTube, Vimeo, or direct MP4/WebM link in the builder (with lesson description and free-preview toggle). YouTube/Vimeo links play through their embed players; lessons without a video say so honestly.
 
 * ❓ **Quiz Editor**
   Create, edit, and delete the quiz attached to each module.

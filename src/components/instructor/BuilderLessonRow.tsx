@@ -4,6 +4,10 @@ import { LessonVideoUpload } from './LessonVideoUpload'
 import type { Course } from '../../types/course'
 import type { Lesson } from '../../types/lesson'
 import { formatLessonDuration } from '../../utils/duration'
+import {
+  isValidLessonVideoUrl,
+  LESSON_VIDEO_URL_MESSAGE,
+} from '../../utils/videoUrl'
 
 interface BuilderLessonRowProps {
   courseId: string
@@ -35,21 +39,42 @@ export function BuilderLessonRow({
   const [title, setTitle] = useState(lesson.title)
   const [duration, setDuration] = useState(lesson.durationMinutes)
   const [isPreview, setIsPreview] = useState(lesson.isPreview)
+  const [videoUrl, setVideoUrl] = useState(lesson.externalVideoUrl ?? '')
+  const [description, setDescription] = useState(lesson.description)
+  const hasUpload = lesson.videoSource === 'upload'
+  const videoInvalid =
+    videoUrl.trim() !== '' && !isValidLessonVideoUrl(videoUrl.trim())
 
   // Start from the lesson's current values (a video upload may have changed the duration).
   function startEditing() {
     setTitle(lesson.title)
     setDuration(lesson.durationMinutes)
     setIsPreview(lesson.isPreview)
+    setVideoUrl(lesson.externalVideoUrl ?? '')
+    setDescription(lesson.description)
     setEditing(true)
   }
 
   function save() {
-    if (!title.trim()) return
+    if (!title.trim() || videoInvalid) return
+    const externalVideoUrl = videoUrl.trim()
     onUpdate({
       title: title.trim(),
       durationMinutes: Math.max(0.01, Number(duration) || 1),
       isPreview,
+      description: description.trim(),
+      externalVideoUrl,
+      // An uploaded file keeps playing; the pasted link is the fallback
+      // shown once the upload is removed.
+      ...(hasUpload
+        ? {}
+        : {
+            videoUrl: externalVideoUrl || undefined,
+            hasVideo: Boolean(externalVideoUrl),
+            videoSource: externalVideoUrl
+              ? ('external' as const)
+              : undefined,
+          }),
     })
     setEditing(false)
   }
@@ -58,6 +83,8 @@ export function BuilderLessonRow({
     setTitle(lesson.title)
     setDuration(lesson.durationMinutes)
     setIsPreview(lesson.isPreview)
+    setVideoUrl(lesson.externalVideoUrl ?? '')
+    setDescription(lesson.description)
     setEditing(false)
   }
 
@@ -92,7 +119,8 @@ export function BuilderLessonRow({
         </span>
 
         {editing ? (
-          <div className="flex-1 flex flex-col sm:flex-row gap-2">
+          <div className="flex-1 space-y-2">
+            <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={title}
@@ -119,9 +147,42 @@ export function BuilderLessonRow({
                   checked={isPreview}
                   onChange={(e) => setIsPreview(e.target.checked)}
                 />
-                Preview
+                Free preview
               </label>
             </div>
+            </div>
+            <div>
+              <input
+                type="url"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="Video URL (optional) — YouTube, Vimeo, or direct MP4/WebM link"
+                className={`input input-bordered input-sm w-full ${
+                  videoInvalid ? 'input-error' : ''
+                }`}
+                aria-label="Video URL (optional)"
+                aria-invalid={videoInvalid}
+              />
+              {videoInvalid ? (
+                <p role="alert" className="mt-1 text-xs text-error">
+                  {LESSON_VIDEO_URL_MESSAGE}
+                </p>
+              ) : hasUpload ? (
+                <p className="mt-1 text-xs text-base-content/50">
+                  An uploaded video is attached and plays first. Remove the
+                  upload below to play this link instead.
+                </p>
+              ) : null}
+            </div>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Lesson description / content (optional)"
+              className="textarea textarea-bordered textarea-sm w-full"
+              rows={2}
+              maxLength={2000}
+              aria-label="Lesson description (optional)"
+            />
           </div>
         ) : (
           <div className="flex-1 min-w-0">
@@ -129,6 +190,11 @@ export function BuilderLessonRow({
             <p className="text-xs text-base-content/50">
               {formatLessonDuration(lesson.durationMinutes)}
               {lesson.isPreview && ' · Free preview'}
+              {lesson.videoSource === 'upload'
+                ? ' · Uploaded video'
+                : lesson.videoSource === 'external' || lesson.externalVideoUrl
+                  ? ' · Video link'
+                  : ' · No video yet'}
             </p>
           </div>
         )}
@@ -139,6 +205,7 @@ export function BuilderLessonRow({
               <button
                 type="button"
                 onClick={save}
+                disabled={!title.trim() || videoInvalid}
                 className="btn btn-success btn-xs btn-circle"
                 aria-label="Save"
               >

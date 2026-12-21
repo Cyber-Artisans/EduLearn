@@ -33,6 +33,8 @@ import CreateCoursePage from '../pages/instructor/CreateCoursePage'
 import EditCoursePage from '../pages/instructor/EditCoursePage'
 import CertificateDetailPage from '../pages/student/CertificateDetailPage'
 import CategoriesPage from '../pages/public/CategoriesPage'
+import InstructorsPage from '../pages/public/InstructorsPage'
+import InstructorDetailPage from '../pages/public/InstructorDetailPage'
 import { TermsPage, PrivacyPage } from '../pages/public/LegalPages'
 
 
@@ -46,6 +48,7 @@ const ROUTE_TITLES: Array<{ path: string; title: string | null }> = [
     { path: '/', title: null },
     { path: '/courses', title: 'Explore Courses' },
     { path: '/categories', title: 'Browse Categories' },
+    { path: '/instructors', title: 'Instructors' },
     { path: '/about', title: 'About' },
     { path: '/contact', title: 'Contact' },
     { path: '/terms', title: 'Terms of use' },
@@ -67,7 +70,12 @@ const ROUTE_TITLES: Array<{ path: string; title: string | null }> = [
     { path: '/instructor/courses/:id/builder', title: 'Course builder' },
 ]
 
-const SELF_TITLED = ['/courses/:id', '/learn/:courseId', '/learn/:courseId/quiz/:quizId']
+const SELF_TITLED = [
+    '/courses/:id',
+    '/instructors/:id',
+    '/learn/:courseId',
+    '/learn/:courseId/quiz/:quizId',
+]
 
 function RouteTitles() {
     const { pathname } = useLocation()
@@ -89,6 +97,8 @@ export function AppRoutes() {
                 <Route path="/courses" element={<CoursesPage />} />
                 <Route path="/courses/:id" element={<CourseDetailsPage />} />
                 <Route path="/categories" element={<CategoriesPage />} />
+                <Route path="/instructors" element={<InstructorsPage />} />
+                <Route path="/instructors/:id" element={<InstructorDetailPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/terms" element={<TermsPage />} />
