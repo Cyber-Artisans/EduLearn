@@ -2,84 +2,152 @@
 
 ### Learn Skills. Build Your Future.
 
-**EduLearn** is a modern and responsive e-learning platform designed to provide students with a clean, engaging, and intuitive environment for exploring educational content.
+**EduLearn** is a full-stack e-learning platform where students can browse a live course catalog, enroll, watch video lessons, track their progress, take quizzes, and earn verifiable certificates — and where instructors can create and manage their own courses.
 
-The project focuses on creating a polished learning experience through a structured interface, responsive layouts, reusable React components, and modern frontend technologies.
+This repository contains the **frontend**: a React + TypeScript single-page app that talks to the EduLearn REST API.
 
-🌐 **Live Demo:** https://edu-learn-virid.vercel.app/
+🌐 **Live Demo:** https://edu-learn-virid.vercel.app
+🔌 **Live API:** https://edulearn-server-lr7v.onrender.com/api
+🖥️ **Backend Repository:** https://github.com/Cyber-Artisans/EduLearn-Server
+
+> The live deployment was verified end-to-end on 2026-12-21: the homepage, 12 published courses, 8 categories, category filtering, and course detail pages with curriculum all load from the production API.
 
 ---
 
 ## ✨ Features
 
-* 🎓 **Modern E-Learning Interface**
-  A clean and engaging interface designed around the online learning experience.
+### For Students
 
-* 📚 **Learning-Focused Sections**
-  Structured content and sections that make it easier for users to discover and explore educational resources.
+* 📚 **Live Course Catalog**
+  Courses and categories are loaded live from the backend API.
+
+* 🔎 **Search, Filtering & Sorting**
+  Search by keyword and filter by category, level, minimum rating, and free/paid, with sorting by popularity, rating, newest, or price. Filters live in the URL, so filtered views are shareable.
+
+* 🔐 **Authentication**
+  Register as a student or instructor and log in. Protected routes keep dashboards and learning pages behind login, and instructor-only routes are role-guarded.
+
+* 🎒 **Enrollment & My Courses**
+  Enroll in courses, see them in your dashboard and My Courses, and pick up right where you left off.
+
+* ▶️ **Video Lessons & Progress Tracking**
+  Watch lessons in the built-in player, mark lessons complete, and see server-calculated progress percentages across the dashboard.
+
+* 📝 **Module Quizzes**
+  Take module quizzes that are graded on the server (answers never ship to the browser), then review your results and past attempts.
+
+* 🏆 **Server-Issued Certificates**
+  Completing a course earns a certificate issued by the backend. Anyone can verify one publicly at `/verify/<code>` — no account needed.
+
+* ❤️ **Wishlist**
+  Save courses to revisit later.
+
+* 👤 **Profile & Dashboard**
+  Manage your profile and password, and see learning stats at a glance.
+
+### For Instructors
+
+* 📊 **Instructor Dashboard**
+  Course, student, and enrollment stats, rating breakdowns, top courses, and recent enrollments.
+
+* 🛠️ **Course Builder**
+  Create and edit courses, then build out modules and lessons in a dedicated builder view.
+
+* 🎬 **Direct Video Uploads**
+  Upload lesson videos (MP4/WebM, up to 100 MB) straight to Cloudinary using server-signed uploads — files never pass through the API server.
+
+* ❓ **Quiz Editor**
+  Create, edit, and delete the quiz attached to each module.
+
+### Platform
 
 * 📱 **Fully Responsive Design**
-  Designed to provide a consistent experience across desktop, tablet, and mobile devices.
+  A consistent experience across desktop, tablet, and mobile, including a mobile navigation drawer and mobile filter drawer.
 
-* 🍔 **Responsive Navigation**
-  Includes a mobile-friendly navigation experience with a dedicated mobile menu.
+* 🌙 **Light & Dark Themes**
+  Custom DaisyUI themes (`edulearn-light` / `edulearn-dark`) with a theme toggle.
 
 * 🧩 **Reusable Components**
-  Built using reusable React components to keep the application organized and maintainable.
+  Organized component library (course, dashboard, instructor, lesson, quiz, certificate, and more) with React Context providers for auth, catalog, enrollment, quizzes, certificates, and wishlist state.
 
-* 🎨 **Modern UI Design**
-  Uses Tailwind CSS and DaisyUI to create a clean, modern, and consistent visual experience.
+---
 
-* 🧭 **Client-Side Routing**
-  Uses React Router for navigation between different parts of the application.
+# 🏗️ Architecture
 
-* ⚡ **Fast Development Experience**
-  Powered by Vite for fast development and efficient production builds.
+```text
+┌─────────────────────────────┐        ┌──────────────────────────────┐        ┌──────────────────┐
+│  Frontend (this repo)       │  HTTPS │  Backend API                 │        │  Database        │
+│  React 19 + TypeScript      │ ─────► │  Express + TypeScript        │ ─────► │  MongoDB Atlas   │
+│  Vite · Tailwind · DaisyUI  │  JSON  │  Render (free tier)          │        │                  │
+│  Hosted on Vercel           │        │  Blueprint via render.yaml   │        │                  │
+└─────────────────────────────┘        └──────────────────────────────┘        └──────────────────┘
+                                                      │
+                                                      ▼
+                                               ┌──────────────┐
+                                               │  Cloudinary  │
+                                               │  lesson video│
+                                               └──────────────┘
+```
+
+| Piece | Technology | Hosting |
+| ----- | ---------- | ------- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, DaisyUI 5, React Router 7 | [Vercel](https://edu-learn-virid.vercel.app) |
+| Backend API | Express, TypeScript ([EduLearn-Server](https://github.com/Cyber-Artisans/EduLearn-Server)) | [Render](https://edulearn-server-lr7v.onrender.com/api) (free tier, Singapore) |
+| Database | MongoDB | MongoDB Atlas |
+| Video | Cloudinary (signed direct uploads) | Cloudinary |
+
+The API health check lives at https://edulearn-server-lr7v.onrender.com/api/health.
+
+> ⏳ **Free-tier note:** the Render backend sleeps after a period of inactivity, so the first request after a quiet spell can take ~30–60 seconds while it wakes up. Subsequent requests are fast.
 
 ---
 
 # 🛠️ Tech Stack
 
-## Frontend
-
 <p>
   <img src="https://skillicons.dev/icons?i=react,typescript,tailwind,vite" />
 </p>
 
-### Technologies Used
-
 * ⚛️ **React 19**
 * 🔷 **TypeScript**
 * ⚡ **Vite**
-* 🎨 **Tailwind CSS**
-* 🌸 **DaisyUI**
-* 🧭 **React Router**
+* 🎨 **Tailwind CSS 4**
+* 🌸 **DaisyUI 5**
+* 🧭 **React Router 7**
 * 🔣 **React Icons**
 * ✒️ **Inter Font**
 
-The project's package configuration confirms React, TypeScript, Vite, Tailwind CSS, DaisyUI, React Router, React Icons, and Inter as part of the current stack.
+---
 
 # 🚀 Getting Started
-
-Follow the steps below to run EduLearn locally.
 
 ## 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Cyber-Artisans/EduLearn.git
-```
-
-## 2. Navigate to the Project
-
-```bash
 cd EduLearn
 ```
 
-## 3. Install Dependencies
+## 2. Install Dependencies
 
 ```bash
 npm install
 ```
+
+## 3. Configure the API URL (optional)
+
+By default the app talks to a locally running backend at `http://localhost:5000/api`. To point it somewhere else, copy the example env file and edit it:
+
+```bash
+cp .env.example .env
+```
+
+```bash
+# .env — include /api, no trailing slash
+VITE_API_URL=http://localhost:5000/api
+```
+
+You can also point `VITE_API_URL` at the live API (`https://edulearn-server-lr7v.onrender.com/api`) if you don't want to run the backend locally. To run the full stack, see the [backend repository](https://github.com/Cyber-Artisans/EduLearn-Server).
 
 ## 4. Start the Development Server
 
@@ -91,71 +159,91 @@ Vite will start the development server and provide a local URL where you can acc
 
 ---
 
+# 🔑 Environment Variables
+
+| Variable | Required | Local default | Production value |
+| -------- | -------- | ------------- | ---------------- |
+| `VITE_API_URL` | No | `http://localhost:5000/api` | `https://edulearn-server-lr7v.onrender.com/api` |
+
+`VITE_API_URL` is the base URL of the EduLearn backend API, including the `/api` suffix and with no trailing slash. It is the frontend's only environment variable — there are no secrets in this repo; authentication tokens are issued by the backend at login.
+
+Because Vite inlines `VITE_*` variables at **build time**, changing the value requires a rebuild/redeploy before it takes effect (see Deployment below).
+
+---
+
 # 📦 Available Scripts
 
-| Command           | Description                          |
-| ----------------- | ------------------------------------ |
-| `npm run dev`     | Start the development server         |
-| `npm run build`   | Build the application for production |
-| `npm run preview` | Preview the production build         |
-| `npm run lint`    | Run ESLint                           |
+| Command           | Description                                       |
+| ----------------- | ------------------------------------------------- |
+| `npm run dev`     | Start the development server                      |
+| `npm run build`   | Type-check (`tsc -b`) and build for production    |
+| `npm run preview` | Preview the production build                      |
+| `npm run lint`    | Run ESLint                                        |
 
-These scripts are defined in the project's current `package.json`.
+---
+
+# 🚢 Deployment
+
+## Frontend (Vercel)
+
+The frontend is deployed on Vercel at https://edu-learn-virid.vercel.app. The included `vercel.json` rewrites all routes to `index.html` so client-side routing works on refresh and deep links.
+
+To deploy your own copy:
+
+1. Import this repository into Vercel (framework preset: **Vite**).
+2. In **Project Settings → Environment Variables**, set `VITE_API_URL` for the **Production** environment to your backend's API URL, e.g. `https://edulearn-server-lr7v.onrender.com/api`.
+3. Deploy.
+
+> ⚠️ If you change `VITE_API_URL` after deploying, you must **redeploy** for the new value to be baked into the build. If the site still calls the old API afterwards, redeploy **without the build cache** (Vercel → Deployments → ⋯ → Redeploy → uncheck "Use existing Build Cache").
+
+## Backend (Render + MongoDB Atlas)
+
+The API runs on Render's free tier (Singapore region), provisioned from the `render.yaml` Blueprint in the [backend repository](https://github.com/Cyber-Artisans/EduLearn-Server), with MongoDB Atlas as the database and Cloudinary for lesson video. See that repo's README for backend setup and its environment variables. Remember the free tier sleeps when idle — the first request can take ~30–60 seconds.
+
+---
+
+# 🗂️ Project Structure
+
+```text
+src/
+├── components/   # Reusable UI, grouped by area (course, dashboard, instructor, quiz, …)
+├── context/      # React Context providers: auth, catalog, enrollment, quiz, certificate, wishlist
+├── hooks/        # Data and UI hooks (useAuth, useCourseFilters, useTheme, …)
+├── layouts/      # Public, auth, and dashboard layouts
+├── pages/        # Route pages: public, auth, student, instructor
+├── routes/       # Route definitions with protected/guest/instructor guards
+├── services/     # API client and per-resource services (auth, courses, enrollment, …)
+├── types/        # Shared TypeScript types
+└── utils/        # Filtering, progress, and sync helpers
+```
 
 ---
 
 # 📱 Responsive Design
 
-EduLearn was designed with responsiveness as an important part of the user experience.
-
-The interface adapts to different screen sizes, providing a usable experience across:
-
-* 🖥️ Desktop
-* 💻 Laptop
-* 📱 Mobile
-* 📟 Tablet
-
-Special attention was given to the mobile navigation experience so users can comfortably navigate the platform on smaller screens.
+EduLearn was designed with responsiveness as an important part of the user experience, providing a usable experience across desktop, laptop, tablet, and mobile. Special attention was given to the mobile navigation, course filter drawer, and lesson sidebar so users can comfortably learn on smaller screens.
 
 ---
 
 # 🎨 UI & Design
 
-EduLearn uses **Tailwind CSS and DaisyUI** to create a consistent and modern visual system.
-
-The interface combines:
-
-* Clean typography
-* Responsive layouts
-* Reusable UI components
-* Modern cards and sections
-* Interactive elements
-* Mobile-friendly navigation
-* Consistent spacing and styling
-
-The project also uses the **Inter** font and React Icons to maintain a polished visual experience.
+EduLearn uses **Tailwind CSS and DaisyUI** with custom light/dark themes to create a consistent and modern visual system: clean typography (Inter), responsive layouts, reusable UI components, modern cards, interactive elements, and consistent spacing throughout.
 
 ---
 
 # 🧠 What I Learned
 
-Building EduLearn helped me strengthen my understanding of modern React development and responsive frontend engineering.
+Building EduLearn strengthened my understanding of modern full-stack development. Through this project, I worked with:
 
-Through this project, I worked with:
-
-* ⚛️ React component architecture
-* 🔷 TypeScript
-* 🎨 Tailwind CSS
-* 🌸 DaisyUI
-* 🧭 React Router
-* 📱 Responsive web design
-* 🧩 Reusable components
-* 🗂️ Project organization
-* 🖱️ Interactive UI states
-* 📐 Responsive navigation
-* ⚡ Vite development workflow
-* 🐛 Debugging and problem solving
-* 🚀 Vercel deployment
+* ⚛️ React component architecture and Context-based state
+* 🔷 TypeScript across the frontend and backend
+* 🔐 Authentication, protected routes, and role-based access (student/instructor)
+* 🔌 REST API integration with a typed service layer
+* 📊 Progress tracking, server-graded quizzes, and verifiable certificates
+* 🎬 Signed direct-to-Cloudinary video uploads
+* 🎨 Tailwind CSS, DaisyUI theming, and responsive design
+* ⚡ Vite build tooling and environment-variable handling
+* 🚀 Production deployment across Vercel, Render, and MongoDB Atlas
 
 ---
 
@@ -163,19 +251,14 @@ Through this project, I worked with:
 
 Possible future improvements include:
 
-* 🔐 User authentication
-* 👤 Student profiles
-* 📚 Course enrollment
-* ▶️ Course video lessons
-* 📊 Student progress tracking
-* 📝 Quizzes and assessments
-* ❤️ Course bookmarking
-* 🔎 Advanced course search
-* 🏷️ Course categories and filtering
-* 🌙 Dark mode
-* 💾 Backend and database integration
-* 📈 Student dashboard
-* 🏆 Course completion certificates
+* 💳 Real payments and checkout for paid courses
+* 📧 Real password-reset emails (the forgot-password page is currently a placeholder)
+* ☁️ Server-synced wishlist (currently stored in the browser)
+* 🔔 Email notifications (enrollment, course updates, certificates)
+* 💬 Course discussion forums and Q&A
+* ⭐ Student reviews with submission and moderation
+* 📱 Native mobile app
+* 🌍 Internationalization
 
 ---
 
@@ -193,10 +276,9 @@ Possible future improvements include:
 
 ---
 
-
 # 👨‍💻 Project
 
-**EduLearn** was developed as a practical frontend project to explore modern React development, responsive UI design, component architecture, and real-world deployment.
+**EduLearn** is a full-stack e-learning platform built to explore modern React development, responsive UI design, component architecture, API integration, and real-world deployment. The backend lives in [Cyber-Artisans/EduLearn-Server](https://github.com/Cyber-Artisans/EduLearn-Server).
 
 ### Built With
 
