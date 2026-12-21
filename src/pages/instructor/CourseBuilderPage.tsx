@@ -3,6 +3,10 @@ import { Link, useParams } from 'react-router-dom'
 import { FiAlertCircle, FiArrowLeft, FiPlus } from 'react-icons/fi'
 import { EmptyState } from '../../components/common/EmptyState'
 import { BuilderModuleCard } from '../../components/instructor/BuilderModuleCard'
+import {
+  CoursePublishButton,
+  CourseStatusBadge,
+} from '../../components/instructor/CoursePublishControls'
 import { useCourseModules } from '../../hooks/useCourseModules'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import type { Lesson, Module } from '../../types/lesson'
@@ -21,7 +25,8 @@ function tempId(prefix: string): string {
 
 export default function CourseBuilderPage() {
   const { id } = useParams<{ id: string }>()
-  const { getCourse, saveModules, syncCourse, isLoading } = useInstructorCourses()
+  const { getCourse, saveModules, syncCourse, updateCourse, isLoading } =
+    useInstructorCourses()
 
   const course = id ? getCourse(id) : undefined
   const { modules, isLoading: modulesLoading } = useCourseModules(
@@ -61,6 +66,9 @@ export default function CourseBuilderPage() {
       initialModules={modules}
       saveModules={saveModules}
       syncCourse={syncCourse}
+      onSetStatus={async (status) => {
+        await updateCourse(id, { status })
+      }}
     />
   )
 }
@@ -73,6 +81,7 @@ interface CourseBuilderRunnerProps {
   initialModules: Module[]
   saveModules: (courseId: string, modules: Module[]) => Promise<Module[]>
   syncCourse: (course: Course) => void
+  onSetStatus: (status: 'draft' | 'published') => Promise<void>
 }
 
 function CourseBuilderRunner({
@@ -81,6 +90,7 @@ function CourseBuilderRunner({
   initialModules,
   saveModules,
   syncCourse,
+  onSetStatus,
 }: CourseBuilderRunnerProps) {
   const [modules, setModules] = useState<Module[]>(initialModules)
   const [saveState, setSaveState] = useState<SaveState>('idle')
@@ -302,12 +312,17 @@ function CourseBuilderRunner({
           >
             <FiArrowLeft /> Back to my courses
           </Link>
-          <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="mt-3 flex flex-wrap items-center gap-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
             {course.title}
+            <CourseStatusBadge course={course} />
           </h1>
           <p className="mt-2 text-base-content/60">
             {modules.length} modules · {totalLessons} lessons ·{' '}
             {formatTotalDuration(totalMinutes)} total
+            {course.status !== 'published' &&
+              (totalLessons === 0
+                ? ' · Add at least one lesson to publish this draft.'
+                : ' · This draft is private until you publish it.')}
           </p>
         </div>
 
@@ -333,6 +348,11 @@ function CourseBuilderRunner({
           >
             Preview
           </Link>
+          <CoursePublishButton
+            course={course}
+            lessonCount={totalLessons}
+            onSetStatus={onSetStatus}
+          />
         </div>
       </div>
 

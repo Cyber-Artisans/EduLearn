@@ -26,7 +26,7 @@ export function RecentEnrollmentsList({ items }: RecentEnrollmentsListProps) {
       <section className="card-edulearn">
         <h2 className="text-lg font-bold mb-4">Recent Enrollments</h2>
         <p className="text-sm text-base-content/60">
-          Student enrollments will appear here once your course is published.
+          Student enrollments will appear here when students enroll in your published courses.
         </p>
       </section>
     )

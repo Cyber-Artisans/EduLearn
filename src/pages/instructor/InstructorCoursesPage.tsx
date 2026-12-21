@@ -9,13 +9,18 @@ import {
   FiTrash2,
 } from 'react-icons/fi'
 import { EmptyState } from '../../components/common/EmptyState'
+import {
+  CoursePublishButton,
+  CourseStatusBadge,
+} from '../../components/instructor/CoursePublishControls'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import type { Course } from '../../types/course'
 
 type Filter = 'all' | 'free' | 'paid'
 
 export default function InstructorCoursesPage() {
-  const { courses, deleteCourse, isLoading } = useInstructorCourses()
+  const { courses, deleteCourse, updateCourse, isLoading } =
+    useInstructorCourses()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [confirmDelete, setConfirmDelete] = useState<Course | null>(null)
@@ -124,6 +129,7 @@ export default function InstructorCoursesPage() {
                   <thead>
                     <tr>
                       <th>Course</th>
+                      <th>Status</th>
                       <th>Level</th>
                       <th className="text-right">Price</th>
                       <th className="text-right">Lessons</th>
@@ -151,6 +157,9 @@ export default function InstructorCoursesPage() {
                           </div>
                         </td>
                         <td>
+                          <CourseStatusBadge course={course} />
+                        </td>
+                        <td>
                           <span className="badge badge-ghost badge-sm">
                             {course.level}
                           </span>
@@ -165,6 +174,14 @@ export default function InstructorCoursesPage() {
                         </td>
                         <td>
                           <div className="flex items-center justify-end gap-1">
+                            <CoursePublishButton
+                              course={course}
+                              lessonCount={course.lessonCount}
+                              className="btn btn-outline btn-xs"
+                              onSetStatus={async (status) => {
+                                await updateCourse(course.id, { status })
+                              }}
+                            />
                             <Link
                               to={`/courses/${course.id}`}
                               className="btn btn-ghost btn-xs btn-circle"

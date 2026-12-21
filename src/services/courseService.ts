@@ -14,7 +14,7 @@ export interface CreateCourseInput {
   tags: string[]
   requirements: string[]
   outcomes: string[]
-  status?: 'draft' | 'published'
+  // No status: new courses always start as drafts on the server.
 }
 
 /** The only course fields the API lets an instructor change. */

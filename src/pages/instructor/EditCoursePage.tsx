@@ -8,6 +8,7 @@ import {
   type CourseFormValues,
 } from '../../components/instructor/courseFormHelpers'
 import { EmptyState } from '../../components/common/EmptyState'
+import { CourseStatusBadge } from '../../components/instructor/CoursePublishControls'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 
 export default function EditCoursePage() {
@@ -74,11 +75,14 @@ export default function EditCoursePage() {
         >
           <FiArrowLeft /> Back to my courses
         </Link>
-        <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
+        <h1 className="mt-3 flex flex-wrap items-center gap-3 text-2xl sm:text-3xl font-extrabold tracking-tight">
           Edit course
+          <CourseStatusBadge course={course} />
         </h1>
         <p className="mt-2 text-base-content/60">
-          Update the course details. Changes are visible immediately.
+          {course.status === 'published'
+            ? 'Update the course details. Changes are visible immediately.'
+            : 'This course is a draft, so only you can see it. Changes stay private until you publish it.'}
         </p>
       </div>
 

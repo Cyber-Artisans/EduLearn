@@ -42,7 +42,8 @@ export default function CreateCoursePage() {
           Create a new course
         </h1>
         <p className="mt-2 text-base-content/60">
-          Fill in the basics. You'll add lessons in the next step.
+          Fill in the basics. Your course starts as a private draft — add
+          lessons next, then publish it when you're ready.
         </p>
       </div>
 

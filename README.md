@@ -54,7 +54,7 @@ This repository contains the **frontend**: a React + TypeScript single-page app 
   Course, student, and enrollment stats, rating breakdowns, top courses, and recent enrollments.
 
 * 🛠️ **Course Builder**
-  Create and edit courses, then build out modules and lessons in a dedicated builder view.
+  Create and edit courses, then build out modules and lessons in a dedicated builder view. New courses start as private **drafts** — publish them (once they have at least one lesson) to list them in the public catalog, and unpublish any time to hide them again; students who already enrolled keep their access.
 
 * 🎬 **Direct Video Uploads**
   Upload lesson videos (MP4/WebM, up to 100 MB) straight to Cloudinary using server-signed uploads — files never pass through the API server.
