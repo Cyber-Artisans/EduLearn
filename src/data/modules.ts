@@ -1,5 +1,4 @@
 import type { Module, Lesson } from '../types/lesson'
-import { courseService } from '../services/courseService'
 
 function makeLesson(
   id: string,
@@ -84,11 +83,5 @@ function generateModules(courseId: string): Module[] {
 }
 
 export function getModulesForCourse(courseId: string): Module[] {
-  // Instructor-created modules take priority.
-  const instructorModules =
-    courseService.getModulesForInstructorCourse(courseId)
-  if (instructorModules && instructorModules.length > 0) {
-    return instructorModules
-  }
   return generateModules(courseId)
 }
