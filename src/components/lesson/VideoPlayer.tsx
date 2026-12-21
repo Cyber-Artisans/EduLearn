@@ -1,4 +1,6 @@
-import { videoEmbedUrl } from '../../utils/videoUrl'
+import { useState } from 'react'
+import { FiPlay } from 'react-icons/fi'
+import { videoEmbedUrl, youTubeVideoId } from '../../utils/videoUrl'
 
 interface VideoPlayerProps {
   src?: string
@@ -7,6 +9,11 @@ interface VideoPlayerProps {
 }
 
 export function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
+  // Which embed the learner has pressed play on; keyed by src so switching
+  // lessons returns to the thumbnail facade instead of auto-loading.
+  const [playingSrc, setPlayingSrc] = useState<string | null>(null)
+  const [thumbFallback, setThumbFallback] = useState<string | null>(null)
+
   if (!src) {
     return (
       <div
@@ -30,20 +37,64 @@ export function VideoPlayer({ src, poster, title }: VideoPlayerProps) {
 
   // Pasted YouTube/Vimeo links play through the provider's embed player;
   // uploaded files and direct MP4/WebM links use the native player.
-  const embedUrl = videoEmbedUrl(src)
+  const embedUrl = videoEmbedUrl(src, playingSrc === src)
   if (embedUrl) {
+    if (playingSrc === src) {
+      return (
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
+          <iframe
+            key={embedUrl}
+            src={embedUrl}
+            title={title}
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        </div>
+      )
+    }
+
+    // Facade: EduLearn-styled thumbnail + play button. The provider player
+    // (and its branding/controls) only loads after the learner presses play;
+    // nothing is overlaid on the playing iframe.
+    const ytId = youTubeVideoId(src)
+    const thumbnail = ytId
+      ? thumbFallback === ytId
+        ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+        : `https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg`
+      : poster
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
-        <iframe
-          key={embedUrl}
-          src={embedUrl}
-          title={title}
-          className="h-full w-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      </div>
+      <button
+        type="button"
+        onClick={() => setPlayingSrc(src)}
+        aria-label={`Play video: ${title}`}
+        className="group relative block aspect-video w-full cursor-pointer overflow-hidden rounded-2xl bg-neutral text-left focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
+      >
+        {thumbnail ? (
+          <img
+            src={thumbnail}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            onError={() => {
+              if (ytId && thumbFallback !== ytId) setThumbFallback(ytId)
+            }}
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/70 via-neutral to-neutral" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-content shadow-lg shadow-black/40 transition-transform duration-200 group-hover:scale-110 sm:h-20 sm:w-20">
+            <FiPlay className="ml-1 h-8 w-8 fill-current sm:h-10 sm:w-10" />
+          </span>
+        </span>
+        <span className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+          <span className="block truncate text-base font-bold text-white sm:text-lg">
+            {title}
+          </span>
+        </span>
+      </button>
     )
   }
 

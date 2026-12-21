@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { FiPlayCircle, FiFileText, FiHelpCircle, FiLock, FiX } from 'react-icons/fi'
 import type { Lesson, Module } from '../../types/lesson'
 import { VideoPlayer } from '../lesson/VideoPlayer'
+import { cleanLessonDescription } from '../../utils/lessonDescription'
 import {
   formatLessonDuration,
   formatTotalDuration,
@@ -172,7 +173,7 @@ export function CurriculumAccordion({
                 <h3 className="mt-2 text-lg font-bold">{previewLesson.title}</h3>
                 {previewLesson.description && (
                   <p className="mt-1 text-sm text-base-content/60">
-                    {previewLesson.description}
+                    {cleanLessonDescription(previewLesson.description)}
                   </p>
                 )}
               </div>

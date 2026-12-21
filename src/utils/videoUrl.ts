@@ -67,11 +67,25 @@ export function isValidLessonVideoUrl(value: string): boolean {
   return /\.(mp4|webm)$/i.test(url.pathname)
 }
 
+/** The YouTube video id for a lesson link, or null for other sources. */
+export function youTubeVideoId(value: string): string | null {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:') return null
+  return youTubeId(url)
+}
+
 /**
  * The iframe embed URL for a YouTube/Vimeo link, or null when the link is a
  * direct video file (or unrecognised) and should play through <video>.
+ * YouTube embeds use the privacy-enhanced nocookie domain with related
+ * videos, annotations, and branding reduced as far as the player allows.
  */
-export function videoEmbedUrl(value: string): string | null {
+export function videoEmbedUrl(value: string, autoplay = false): string | null {
   let url: URL
   try {
     url = new URL(value)
@@ -80,6 +94,20 @@ export function videoEmbedUrl(value: string): string | null {
   }
   if (url.protocol !== 'https:') return null
   const yt = youTubeId(url)
-  if (yt) return `https://www.youtube-nocookie.com/embed/${yt}?rel=0`
-  return vimeoEmbed(url)
+  if (yt) {
+    const params = new URLSearchParams({
+      rel: '0',
+      modestbranding: '1',
+      iv_load_policy: '3',
+      playsinline: '1',
+      color: 'white',
+    })
+    if (autoplay) params.set('autoplay', '1')
+    return `https://www.youtube-nocookie.com/embed/${yt}?${params}`
+  }
+  const vimeo = vimeoEmbed(url)
+  if (vimeo && autoplay) {
+    return `${vimeo}${vimeo.includes('?') ? '&' : '?'}autoplay=1`
+  }
+  return vimeo
 }

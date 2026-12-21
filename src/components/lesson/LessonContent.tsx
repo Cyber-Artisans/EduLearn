@@ -1,5 +1,6 @@
 import { FiDownload, FiFileText } from 'react-icons/fi'
 import { VideoPlayer } from './VideoPlayer'
+import { cleanLessonDescription } from '../../utils/lessonDescription'
 import type { Lesson } from '../../types/lesson'
 import type { Course } from '../../types/course'
 import {
@@ -39,7 +40,7 @@ export function LessonContent({ lesson, course }: LessonContentProps) {
                 </p>
             </div>
 
-            <p className="text-base-content/80">{lesson.description}</p>
+            <p className="text-base-content/80">{lesson.description ? cleanLessonDescription(lesson.description) : null}</p>
 
             {lesson.resources.length > 0 && (
                 <div className="rounded-2xl border border-base-300 p-5">
