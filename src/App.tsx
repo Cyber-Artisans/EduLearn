@@ -5,6 +5,7 @@ import { CertificateProvider } from './context/CertificateProvider'
 import { EnrollmentProvider } from './context/EnrollmentProvider'
 import { QuizProvider } from './context/QuizProvider'
 import { WishlistProvider } from './context/WishlistProvider'
+import { AssistantWidget } from './components/assistant/AssistantWidget'
 import { AppRoutes } from './routes/AppRoutes'
 import { useAuth } from './hooks/useAuth'
 
@@ -18,6 +19,7 @@ function AppShell() {
         <EnrollmentProvider key={`enr-${key}`} userId={user?.id ?? null}>
           <QuizProvider key={`quiz-${key}`} userId={user?.id ?? null}>
             <AppRoutes />
+            <AssistantWidget />
           </QuizProvider>
         </EnrollmentProvider>
       </CertificateProvider>
@@ -41,7 +43,7 @@ function App() {
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         >
           <i className="fa-regular fa-circle-up 
-            fixed bottom-6 right-6 text-blue-900 text-5xl px-4 py-2 hover:text-blue-800 transition"></i>
+            fixed bottom-24 right-6 text-blue-900 text-5xl px-4 py-2 hover:text-blue-800 transition"></i>
         </button>
       </div>
     </>  

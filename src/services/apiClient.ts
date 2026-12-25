@@ -46,6 +46,8 @@ interface RequestOptions {
   body?: unknown
   /** Send the saved login token. Defaults to true. */
   auth?: boolean
+  /** Abort after this many milliseconds (e.g. slow AI/cold-start calls). */
+  timeoutMs?: number
 }
 
 /** Turns the backend's error JSON into one readable sentence. */
@@ -71,7 +73,7 @@ function readableMessage(payload: unknown, status: number): string {
 
 export async function apiRequest<T>(
   path: string,
-  { method = 'GET', body, auth = true }: RequestOptions = {},
+  { method = 'GET', body, auth = true, timeoutMs }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -80,17 +82,30 @@ export async function apiRequest<T>(
   if (auth && token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
+  const controller = timeoutMs ? new AbortController() : undefined
+  const timer = controller
+    ? setTimeout(() => controller.abort(), timeoutMs)
+    : undefined
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller?.signal,
     })
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ApiRequestError(
+        'The server took too long to respond. Please try again.',
+        0,
+      )
+    }
     throw new ApiRequestError(
       'Cannot reach the server. Check your connection and try again.',
       0,
     )
+  } finally {
+    if (timer) clearTimeout(timer)
   }
 
   let payload: unknown = null

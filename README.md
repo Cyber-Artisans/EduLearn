@@ -48,6 +48,9 @@ This repository contains the **frontend**: a React + TypeScript single-page app 
 * ⭐ **Course Reviews**
   Enrolled students rate and review courses; reviews, homepage testimonials, and platform statistics all come from the backend API — no placeholder numbers.
 
+* 🤖 **EduLearn Assistant**
+  A floating chat assistant on every page that recommends real courses from the live catalog (exact prices, ratings, and course links) and answers questions about enrollment, quizzes, and certificates. It is powered by Gemini through the backend (`POST /api/assistant/chat`, key stays server-side) with an honest catalog fallback when Gemini is not configured.
+
 * 👤 **Profile & Dashboard**
   Manage your profile and password, and see learning stats at a glance.
 
